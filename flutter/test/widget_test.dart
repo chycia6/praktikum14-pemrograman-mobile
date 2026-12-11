@@ -1,30 +1,119 @@
-// This is a basic Flutter widget test.
-//
-// To perform an interaction with a widget in your test, use the WidgetTester
-// utility in the flutter_test package. For example, you can send tap and scroll
-// gestures. You can also use WidgetTester to find child widgets in the widget
-// tree, read text, and verify that the values of widget properties are correct.
-
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import 'package:newshub/auth.dart';
 import 'package:newshub/main.dart';
+import 'package:newshub/ui.dart';
 
 void main() {
-  testWidgets('Counter increments smoke test', (WidgetTester tester) async {
-    // Build our app and trigger a frame.
-    await tester.pumpWidget(const MyApp());
+  testWidgets('NewsHub renders 3-tab bottom navigation in Warm Editorial theme', (
+    WidgetTester tester,
+  ) async {
+    await tester.pumpWidget(const NewsHub());
 
-    // Verify that our counter starts at 0.
-    expect(find.text('0'), findsOneWidget);
-    expect(find.text('1'), findsNothing);
+    expect(find.text('Beranda'), findsOneWidget);
+    expect(find.text('Eksplorasi'), findsOneWidget);
+    expect(find.text('Masuk'), findsOneWidget);
 
-    // Tap the '+' icon and trigger a frame.
-    await tester.tap(find.byIcon(Icons.add));
+    final scaffold = tester.widget<Scaffold>(find.byType(Scaffold));
+    expect(scaffold.backgroundColor, AppColors.bgPrimary);
+  });
+
+  testWidgets('Guest tab renders cleanly at mobile 390x844 and wide Web 1280x800', (
+    WidgetTester tester,
+  ) async {
+    Future<void> verifyViewport(Size size) async {
+      tester.view.physicalSize = size;
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.reset);
+
+      await tester.pumpWidget(KeyedSubtree(key: ValueKey(size), child: const NewsHub()));
+      await tester.tap(find.text('Masuk').last);
+      await tester.pump();
+
+      expect(find.text('PENGUNJUNG'), findsOneWidget);
+      expect(find.text('Selamat Datang di NewsHub.'), findsOneWidget);
+      expect(find.text('Buat Akun Baru'), findsOneWidget);
+      expect(find.text('Keuntungan Akun Member'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    }
+
+    await verifyViewport(const Size(390, 844));
+    await verifyViewport(const Size(1280, 800));
+  });
+
+  testWidgets('AuthPage switches between Masuk and Buat akun baru', (
+    WidgetTester tester,
+  ) async {
+    await tester.pumpWidget(
+      MaterialApp(theme: newsTheme, home: const AuthPage()),
+    );
+
+    expect(find.text('Selamat datang di NewsHub.'), findsOneWidget);
+    await tester.tap(find.text('Daftar'));
     await tester.pump();
 
-    // Verify that our counter has incremented.
-    expect(find.text('0'), findsNothing);
-    expect(find.text('1'), findsOneWidget);
+    expect(find.text('Buat akun baru'), findsOneWidget);
+    expect(find.text('Nama lengkap'), findsOneWidget);
+    expect(find.text('Daftar sekarang'), findsOneWidget);
+  });
+
+  testWidgets('TopStoryCard and NewsCard render Soft Sand badges without overflow', (
+    WidgetTester tester,
+  ) async {
+    Future<void> verifyForSize(Size size) async {
+      tester.view.physicalSize = size;
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.reset);
+
+      final topArticle = <String, dynamic>{
+        'id': 3,
+        'title': 'Aktif bergerak di tengah kesibukan kuliah',
+        'content': List.filled(220, 'sehat').join(' '),
+        'category': 'Kesehatan',
+        'author': 'Admin NewsHub',
+        'image_url': '',
+        'created_at': '2026-12-10 07:20:02',
+      };
+      final otherArticle = <String, dynamic>{
+        'id': 2,
+        'title': 'Ruang belajar dan budaya membaca',
+        'content': List.filled(220, 'pendidikan').join(' '),
+        'category': 'Pendidikan',
+        'author': 'Admin NewsHub',
+        'image_url': '',
+        'created_at': '2026-12-10 07:20:02',
+      };
+
+      await tester.pumpWidget(
+        KeyedSubtree(
+          key: ValueKey(size),
+          child: MaterialApp(
+            theme: newsTheme,
+            home: Scaffold(
+              body: ListView(
+                padding: const EdgeInsets.all(16),
+                children: [
+                  TopStoryCard(article: topArticle, onTap: () {}),
+                  const SizedBox(height: 16),
+                  TopStoryCard(article: otherArticle, onTap: () {}),
+                  const SizedBox(height: 16),
+                  NewsCard(otherArticle, () {}),
+                ],
+              ),
+            ),
+          ),
+        ),
+      );
+
+      expect(find.text('TOP STORY'), findsOneWidget);
+      expect(find.text('Kesehatan'), findsOneWidget);
+      expect(find.text('Pendidikan'), findsNWidgets(2));
+      expect(find.text('Admin NewsHub • 2 menit baca'), findsNWidgets(3));
+      expect(tester.takeException(), isNull);
+    }
+
+    await verifyForSize(const Size(390, 844));
+    await verifyForSize(const Size(1280, 800));
   });
 }

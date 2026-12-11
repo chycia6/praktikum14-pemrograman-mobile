@@ -1,0 +1,266 @@
+<!DOCTYPE html><html lang="id"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Akun Admin — NewsHub.</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'bg-primary': '#FAF8F5',
+        'on-bg-primary': '#1E2630',
+        'surface-card': '#FFFFFF',
+        'on-surface-card': '#1E2630',
+        'brand-ink': '#16222F',
+        'on-brand-ink': '#FFFFFF',
+        'text-primary': '#1E2630',
+        'text-secondary': '#666D75',
+        'accent-sand': '#9E8D76',
+        'on-accent-sand': '#292929',
+        'accent-sand-soft': '#EBE5DA',
+        'on-accent-sand-soft': '#3D3830',
+        'surface-muted': '#EFECE6',
+        'on-surface-muted': '#1E2630',
+        'status-error': '#B9382C',
+        'on-status-error': '#FFFFFF',
+        'status-success': '#2E6F40',
+        'on-status-success': '#FFFFFF',
+      },
+      borderRadius: {
+        'sm': '12px',
+        'DEFAULT': '14px',
+        'md': '16px',
+        'lg': '20px',
+        'xl': '24px',
+        'sheet': '28px',
+        'pill': '20px',
+        'full': '9999px',
+      },
+      spacing: {
+        'xs': '4px',
+        'sm': '8px',
+        'md': '12px',
+        'lg': '16px',
+        'xl': '20px',
+        '2xl': '24px',
+      },
+      fontFamily: {
+        'brand': ['"Plus Jakarta Sans"', 'sans-serif'],
+        'headline': ['"Plus Jakarta Sans"', 'sans-serif'],
+        'title': ['"Plus Jakarta Sans"', 'sans-serif'],
+        'body': ['"Inter"', 'sans-serif'],
+        'label': ['"Inter"', 'sans-serif'],
+      },
+      fontSize: {
+        'brand-lg': ['24px', { lineHeight: '30px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'headline-lg': ['22px', { lineHeight: '28.6px', letterSpacing: '-0.3px', fontWeight: '700' }],
+        'headline-md': ['18px', { lineHeight: '24px', letterSpacing: '-0.2px', fontWeight: '700' }],
+        'title-md': ['16px', { lineHeight: '22px', letterSpacing: '-0.1px', fontWeight: '600' }],
+        'body-lg': ['16px', { lineHeight: '26.4px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-md': ['15px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '600' }],
+        'label-md': ['12px', { lineHeight: '16px', letterSpacing: '0.3px', fontWeight: '700' }],
+        'label-sm': ['12px', { lineHeight: '16px', letterSpacing: '0px', fontWeight: '400' }],
+      },
+      transitionDuration: {
+        'state-change': '120ms',
+        'surface-enter': '200ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Plus+Jakarta+Sans:wght@600;700&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>
+    .material-symbols-outlined { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; }
+    [hidden] { display: none !important; }
+  </style>
+</head>
+<body class="bg-bg-primary text-on-bg-primary font-body antialiased">
+  <div class="min-h-[884px] w-full max-w-md mx-auto flex flex-col bg-bg-primary pb-[88px]" data-stitch-vh="min-h-[884px]===min-h-screen">
+
+    <!-- Clean Header with Keluar -->
+    <header class="px-xl pt-lg pb-md flex items-center justify-between">
+      <h1 data-design-text-token="headline-lg" class="font-headline text-headline-lg text-text-primary">Panel Admin</h1>
+      <a href="../masuk/Masuk.html" class="inline-flex items-center justify-center min-h-[36px] px-lg py-xs rounded-full bg-surface-card shadow-sm font-label text-label-lg text-brand-ink hover:bg-surface-muted">
+        <span data-design-text-token="label-lg">Keluar</span>
+      </a>
+    </header>
+
+    <main class="flex-1 flex flex-col gap-xl px-xl pt-sm">
+
+      <!-- Compact Admin Profile Card -->
+      <section aria-label="Profil admin" class="bg-surface-card text-on-surface-card rounded-xl p-lg shadow-sm flex items-center gap-md">
+        <div class="w-[48px] h-[48px] rounded-full bg-brand-ink text-on-brand-ink flex items-center justify-center shrink-0">
+          <span data-design-text-token="title-md" class="font-title text-title-md text-on-brand-ink">AN</span>
+        </div>
+        <div class="flex-1 min-w-0 flex flex-col gap-xs">
+          <div class="flex items-center gap-sm flex-wrap">
+            <span data-design-text-token="title-md" class="font-title text-title-md text-text-primary">Admin NewsHub</span>
+            <span data-design-text-token="label-md" class="inline-flex items-center px-sm py-xs rounded-full bg-accent-sand text-on-accent-sand font-label text-label-md">Admin</span>
+          </div>
+          <span data-design-text-token="label-sm" class="font-label text-label-sm text-text-secondary">admin@newshub.id</span>
+        </div>
+      </section>
+
+      <!-- Clean Segmented Tabs -->
+      <div role="tablist" aria-label="Menu pengelolaan admin" class="grid grid-cols-2 gap-sm bg-surface-muted p-xs rounded-full">
+        <button id="tab-berita" role="tab" aria-selected="true" aria-controls="panel-berita" type="button" class="min-h-[40px] px-md py-sm rounded-full bg-brand-ink text-on-brand-ink shadow-sm font-label text-label-lg transition-colors duration-state-change ease-state-change">
+          <span data-design-text-token="label-lg">Kelola Berita</span>
+        </button>
+        <button id="tab-kategori" role="tab" aria-selected="false" aria-controls="panel-kategori" type="button" class="min-h-[40px] px-md py-sm rounded-full bg-transparent text-on-surface-muted font-label text-label-lg transition-colors duration-state-change ease-state-change">
+          <span data-design-text-token="label-lg">Kelola Kategori</span>
+        </button>
+      </div>
+
+      <!-- Tab Panel 1: Kelola Berita -->
+      <section id="panel-berita" role="tabpanel" aria-labelledby="tab-berita" class="flex flex-col gap-md">
+        <a href="../form-berita/FormBerita.html" data-component-id="button-primary" data-component-type="button" data-component-variant="primary" class="w-full inline-flex items-center justify-center min-h-[48px] px-xl py-md rounded-full bg-brand-ink text-on-brand-ink shadow-sm font-label text-label-lg hover:opacity-90">
+          <span data-design-text-token="label-lg">+ Tambah Berita</span>
+        </a>
+
+        <div class="flex flex-col gap-md">
+          <!-- Item 1 -->
+          <div class="bg-surface-card rounded-lg p-lg shadow-sm flex flex-col gap-sm">
+            <div class="flex items-center justify-between gap-sm">
+              <span data-design-text-token="label-md" class="inline-flex items-center px-sm py-xs rounded-full bg-accent-sand-soft text-on-accent-sand-soft font-label text-label-md">Pendidikan</span>
+              <span data-design-text-token="label-sm" class="font-label text-label-sm text-text-secondary tabular-nums">12 Des 2026</span>
+            </div>
+            <h2 data-design-text-token="title-md" class="font-title text-title-md text-text-primary line-clamp-2 text-balance">
+              Kurikulum Literasi Digital Mulai Diterapkan di Sekolah Menengah
+            </h2>
+            <div class="flex items-center justify-end gap-sm pt-xs">
+              <a href="../form-berita/FormBerita.html" class="inline-flex items-center justify-center min-h-[36px] px-lg py-xs rounded-full bg-surface-muted text-on-surface-muted font-label text-label-lg hover:opacity-85">
+                <span data-design-text-token="label-lg">Edit</span>
+              </a>
+              <button type="button" class="inline-flex items-center justify-center min-h-[36px] px-lg py-xs rounded-full bg-surface-card text-status-error shadow-sm font-label text-label-lg hover:bg-surface-muted">
+                <span data-design-text-token="label-lg">Hapus</span>
+              </button>
+            </div>
+          </div>
+
+          <!-- Item 2 -->
+          <div class="bg-surface-card rounded-lg p-lg shadow-sm flex flex-col gap-sm">
+            <div class="flex items-center justify-between gap-sm">
+              <span data-design-text-token="label-md" class="inline-flex items-center px-sm py-xs rounded-full bg-accent-sand-soft text-on-accent-sand-soft font-label text-label-md">Kesehatan</span>
+              <span data-design-text-token="label-sm" class="font-label text-label-sm text-text-secondary tabular-nums">10 Des 2026</span>
+            </div>
+            <h2 data-design-text-token="title-md" class="font-title text-title-md text-text-primary line-clamp-2 text-balance">
+              Pola Tidur Teratur Bantu Tingkatkan Fokus Belajar Mahasiswa
+            </h2>
+            <div class="flex items-center justify-end gap-sm pt-xs">
+              <a href="../form-berita/FormBerita.html" class="inline-flex items-center justify-center min-h-[36px] px-lg py-xs rounded-full bg-surface-muted text-on-surface-muted font-label text-label-lg hover:opacity-85">
+                <span data-design-text-token="label-lg">Edit</span>
+              </a>
+              <button type="button" class="inline-flex items-center justify-center min-h-[36px] px-lg py-xs rounded-full bg-surface-card text-status-error shadow-sm font-label text-label-lg hover:bg-surface-muted">
+                <span data-design-text-token="label-lg">Hapus</span>
+              </button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Tab Panel 2: Kelola Kategori -->
+      <section id="panel-kategori" role="tabpanel" aria-labelledby="tab-kategori" hidden class="flex flex-col gap-md">
+        <form class="flex items-center gap-sm">
+          <input id="input-kategori-baru" type="text" aria-label="Nama kategori baru" placeholder="Nama kategori baru..." class="flex-1 min-h-[44px] bg-surface-card border-0 rounded-full shadow-sm px-lg font-body text-body-md text-text-primary placeholder:text-text-secondary focus:ring-1 focus:ring-brand-ink">
+          <button data-component-id="button-primary" data-component-type="button" data-component-variant="primary" type="button" class="inline-flex items-center justify-center min-h-[44px] px-xl py-sm rounded-full bg-brand-ink text-on-brand-ink shadow-sm font-label text-label-lg shrink-0">
+            <span data-design-text-token="label-lg">Tambah</span>
+          </button>
+        </form>
+
+        <ul class="flex flex-col gap-sm">
+          <li class="bg-surface-card rounded-lg px-lg py-md shadow-sm flex items-center justify-between gap-md">
+            <span data-design-text-token="title-md" class="font-title text-title-md text-text-primary">Gaya Hidup</span>
+            <button type="button" class="inline-flex items-center justify-center min-h-[36px] px-md py-xs rounded-full bg-surface-muted text-status-error font-label text-label-lg">
+              <span data-design-text-token="label-lg">Hapus</span>
+            </button>
+          </li>
+          <li class="bg-surface-card rounded-lg px-lg py-md shadow-sm flex items-center justify-between gap-md">
+            <span data-design-text-token="title-md" class="font-title text-title-md text-text-primary">Kesehatan</span>
+            <button type="button" class="inline-flex items-center justify-center min-h-[36px] px-md py-xs rounded-full bg-surface-muted text-status-error font-label text-label-lg">
+              <span data-design-text-token="label-lg">Hapus</span>
+            </button>
+          </li>
+          <li class="bg-surface-card rounded-lg px-lg py-md shadow-sm flex items-center justify-between gap-md">
+            <span data-design-text-token="title-md" class="font-title text-title-md text-text-primary">Olahraga</span>
+            <button type="button" class="inline-flex items-center justify-center min-h-[36px] px-md py-xs rounded-full bg-surface-muted text-status-error font-label text-label-lg">
+              <span data-design-text-token="label-lg">Hapus</span>
+            </button>
+          </li>
+          <li class="bg-surface-card rounded-lg px-lg py-md shadow-sm flex items-center justify-between gap-md">
+            <span data-design-text-token="title-md" class="font-title text-title-md text-text-primary">Pendidikan</span>
+            <button type="button" class="inline-flex items-center justify-center min-h-[36px] px-md py-xs rounded-full bg-surface-muted text-status-error font-label text-label-lg">
+              <span data-design-text-token="label-lg">Hapus</span>
+            </button>
+          </li>
+        </ul>
+      </section>
+
+    </main>
+
+    <!-- Minimalist 3-Tab Bottom Navigation -->
+    <nav aria-label="Navigasi utama" class="fixed bottom-0 left-0 right-0 z-30 bg-surface-card shadow-md">
+      <div class="max-w-md mx-auto grid grid-cols-3 min-h-[64px]">
+        <a href="../beranda/Beranda.html" class="flex flex-col items-center justify-center gap-xs py-sm text-text-secondary hover:text-brand-ink">
+          <span class="material-symbols-outlined text-[22px]" aria-hidden="true">home</span>
+          <span data-design-text-token="label-sm" class="font-label text-label-sm">Beranda</span>
+        </a>
+        <a href="../eksplorasi/Eksplorasi.html" class="flex flex-col items-center justify-center gap-xs py-sm text-text-secondary hover:text-brand-ink">
+          <span class="material-symbols-outlined text-[22px]" aria-hidden="true">explore</span>
+          <span data-design-text-token="label-sm" class="font-label text-label-sm">Eksplorasi</span>
+        </a>
+        <a href="../akun-admin/AkunAdmin.html" aria-current="page" class="flex flex-col items-center justify-center gap-xs py-sm text-brand-ink">
+          <span class="material-symbols-outlined text-[22px]" style="font-variation-settings: &#39;FILL&#39; 1;" aria-hidden="true">person</span>
+          <span data-design-text-token="label-md" class="font-label text-label-md">Akun</span>
+        </a>
+      </div>
+    </nav>
+
+  </div>
+
+  <script>
+    (function () {
+      var tabBerita = document.getElementById('tab-berita');
+      var tabKategori = document.getElementById('tab-kategori');
+      var panelBerita = document.getElementById('panel-berita');
+      var panelKategori = document.getElementById('panel-kategori');
+
+      function activate(tab) {
+        var isBerita = tab === 'berita';
+        tabBerita.setAttribute('aria-selected', String(isBerita));
+        tabKategori.setAttribute('aria-selected', String(!isBerita));
+        panelBerita.hidden = !isBerita;
+        panelKategori.hidden = isBerita;
+
+        tabBerita.className = isBerita
+          ? 'min-h-[40px] px-md py-sm rounded-full bg-brand-ink text-on-brand-ink shadow-sm font-label text-label-lg transition-colors duration-state-change ease-state-change'
+          : 'min-h-[40px] px-md py-sm rounded-full bg-transparent text-on-surface-muted font-label text-label-lg transition-colors duration-state-change ease-state-change';
+
+        tabKategori.className = !isBerita
+          ? 'min-h-[40px] px-md py-sm rounded-full bg-brand-ink text-on-brand-ink shadow-sm font-label text-label-lg transition-colors duration-state-change ease-state-change'
+          : 'min-h-[40px] px-md py-sm rounded-full bg-transparent text-on-surface-muted font-label text-label-lg transition-colors duration-state-change ease-state-change';
+      }
+
+      if (tabBerita && tabKategori) {
+        tabBerita.addEventListener('click', function () { activate('berita'); });
+        tabKategori.addEventListener('click', function () { activate('kategori'); });
+      }
+    })();
+  </script>
+
+
+</body></html>
