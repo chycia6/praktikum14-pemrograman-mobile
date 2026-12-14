@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'api.dart';
 import 'auth.dart';
 import 'reader.dart';
@@ -171,6 +172,23 @@ class _InteractiveDetailState extends State<InteractiveDetail> {
                                 : 'Berita disimpan ke Reading List.',
                           ),
                   ),
+                  _DetailPillButton(
+                    active: false,
+                    icon: Icons.copy_rounded,
+                    label: 'Salin',
+                    onTap: () async {
+                      await Clipboard.setData(
+                        ClipboardData(text: '${a['title']}\n\n${a['content']}'),
+                      );
+                      if (context.mounted) {
+                        notice(
+                          context,
+                          'Berita berhasil disalin.',
+                          isSuccess: true,
+                        );
+                      }
+                    },
+                  ),
                 ],
               ),
               const SizedBox(height: AppSpacing.xl),
@@ -277,7 +295,8 @@ class _InteractiveDetailState extends State<InteractiveDetail> {
                 const EmptyStateView(
                   icon: Icons.chat_bubble_outline_rounded,
                   title: 'Belum ada komentar',
-                  subtitle: 'Jadilah yang pertama berbagi pandangan di diskusi ini.',
+                  subtitle:
+                      'Jadilah yang pertama berbagi pandangan di diskusi ini.',
                 )
               else
                 ...comments.map(
