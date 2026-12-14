@@ -38,13 +38,13 @@ abstract final class AppSpacing {
   static const double xxl = 24;
 }
 
-/// Skala tipografi Warm Editorial (Plus Jakarta Sans untuk brand/heading, Inter untuk body/label).
+/// Skala tipografi Editorial / Koran Modern (Newsreader untuk brand/heading, Inter untuk body/label).
 abstract final class AppText {
-  static const List<String> _headingFallback = ['Inter', 'Roboto', 'sans-serif'];
-  static const List<String> _bodyFallback = ['Plus Jakarta Sans', 'Roboto', 'sans-serif'];
+  static const List<String> _headingFallback = ['Georgia', 'Times New Roman', 'serif'];
+  static const List<String> _bodyFallback = ['Roboto', 'sans-serif'];
 
   static const brandLg = TextStyle(
-    fontFamily: 'Plus Jakarta Sans',
+    fontFamily: 'Newsreader',
     fontFamilyFallback: _headingFallback,
     fontSize: 24,
     fontWeight: FontWeight.w700,
@@ -54,7 +54,7 @@ abstract final class AppText {
   );
 
   static const headlineLg = TextStyle(
-    fontFamily: 'Plus Jakarta Sans',
+    fontFamily: 'Newsreader',
     fontFamilyFallback: _headingFallback,
     fontSize: 22,
     fontWeight: FontWeight.w700,
@@ -64,7 +64,7 @@ abstract final class AppText {
   );
 
   static const headlineMd = TextStyle(
-    fontFamily: 'Plus Jakarta Sans',
+    fontFamily: 'Newsreader',
     fontFamilyFallback: _headingFallback,
     fontSize: 18,
     fontWeight: FontWeight.w700,
@@ -74,7 +74,7 @@ abstract final class AppText {
   );
 
   static const titleMd = TextStyle(
-    fontFamily: 'Plus Jakarta Sans',
+    fontFamily: 'Newsreader',
     fontFamilyFallback: _headingFallback,
     fontSize: 16,
     fontWeight: FontWeight.w600,
