@@ -1,0 +1,232 @@
+<!DOCTYPE html><html lang="id"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Detail Berita — NewsHub.</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'bg-primary': '#FAF8F5',
+        'on-bg-primary': '#1E2630',
+        'surface-card': '#FFFFFF',
+        'on-surface-card': '#1E2630',
+        'brand-ink': '#16222F',
+        'on-brand-ink': '#FFFFFF',
+        'text-primary': '#1E2630',
+        'text-secondary': '#666D75',
+        'accent-sand': '#9E8D76',
+        'on-accent-sand': '#292929',
+        'accent-sand-soft': '#EBE5DA',
+        'on-accent-sand-soft': '#3D3830',
+        'surface-muted': '#EFECE6',
+        'on-surface-muted': '#1E2630',
+        'status-error': '#B9382C',
+        'on-status-error': '#FFFFFF',
+        'status-success': '#2E6F40',
+        'on-status-success': '#FFFFFF',
+      },
+      borderRadius: {
+        'sm': '12px',
+        'DEFAULT': '14px',
+        'md': '16px',
+        'lg': '20px',
+        'xl': '24px',
+        'sheet': '28px',
+        'pill': '20px',
+        'full': '9999px',
+      },
+      spacing: {
+        'xs': '4px',
+        'sm': '8px',
+        'md': '12px',
+        'lg': '16px',
+        'xl': '20px',
+        '2xl': '24px',
+      },
+      fontFamily: {
+        'brand': ['"Plus Jakarta Sans"', 'sans-serif'],
+        'headline': ['"Plus Jakarta Sans"', 'sans-serif'],
+        'title': ['"Plus Jakarta Sans"', 'sans-serif'],
+        'body': ['"Inter"', 'sans-serif'],
+        'label': ['"Inter"', 'sans-serif'],
+      },
+      fontSize: {
+        'brand-lg': ['24px', { lineHeight: '30px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'headline-lg': ['22px', { lineHeight: '28.6px', letterSpacing: '-0.3px', fontWeight: '700' }],
+        'headline-md': ['18px', { lineHeight: '24px', letterSpacing: '-0.2px', fontWeight: '700' }],
+        'title-md': ['16px', { lineHeight: '22px', letterSpacing: '-0.1px', fontWeight: '600' }],
+        'body-lg': ['16px', { lineHeight: '26.4px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-md': ['15px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '600' }],
+        'label-md': ['12px', { lineHeight: '16px', letterSpacing: '0.3px', fontWeight: '700' }],
+        'label-sm': ['12px', { lineHeight: '16px', letterSpacing: '0px', fontWeight: '400' }],
+      },
+      transitionDuration: {
+        'state-change': '120ms',
+        'surface-enter': '200ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Plus+Jakarta+Sans:wght@600;700&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>
+    .material-symbols-outlined { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; }
+    [hidden] { display: none !important; }
+  </style>
+</head>
+<body class="bg-bg-primary text-on-bg-primary font-body antialiased">
+  <div class="min-h-[884px] w-full max-w-md mx-auto flex flex-col bg-bg-primary pb-[88px]" data-stitch-vh="min-h-[884px]===min-h-screen">
+
+    <!-- Full-Bleed Header Image + Floating Back Pill -->
+    <div class="relative w-full h-[270px] bg-surface-muted overflow-hidden">
+      <img src="https://lh3.googleusercontent.com/aida/ALJJyrBiXB4tqFIq_mb0Ve67yUeku0l16oPjrsmTEoPCh4V4esm9La1g3yti33u7c4p4LHPkzWkwGTxvy0hdC19OuO6sTlgBNGoztAfliV8msTQjGeQwBIW57Yql0_mSIIj1akPzbuBa5h5D4MgxCeteWox6BSKykLnNeMcHH-D4fMvSMenWNeR11qm2e8QwPQx9Y_InjD6TbE3zmHbzuAXihZWy0k42eFpQ_gkaTtxQa4AI9aKg2UX1BuQu7EU" alt="Siswa sekolah menengah membaca materi literasi digital menggunakan tablet di ruang kelas" class="w-full h-full object-cover">
+      <a href="../beranda/Beranda.html" aria-label="Kembali" class="absolute top-lg left-lg inline-flex items-center gap-xs min-h-[40px] px-lg py-xs rounded-full bg-surface-card text-brand-ink shadow-md font-label text-label-lg hover:opacity-90">
+        <span class="material-symbols-outlined text-[18px]" aria-hidden="true">arrow_back</span>
+        <span data-design-text-token="label-lg">Kembali</span>
+      </a>
+    </div>
+
+    <!-- Overlapping Rounded Reading Sheet (28px top radius) -->
+    <main class="relative z-10 -mt-2xl flex-1 flex flex-col gap-xl bg-bg-primary rounded-t-sheet px-xl pt-2xl">
+
+      <!-- Article Header & Body -->
+      <article class="flex flex-col gap-md">
+        <div class="flex items-center">
+          <span data-design-text-token="label-md" class="inline-flex items-center px-md py-xs rounded-full bg-accent-sand-soft text-on-accent-sand-soft font-label text-label-md">Pendidikan</span>
+        </div>
+
+        <h1 data-design-text-token="headline-lg" class="font-headline text-headline-lg text-text-primary text-balance">
+          Kurikulum Literasi Digital Mulai Diterapkan di Sekolah Menengah
+        </h1>
+
+        <div class="flex items-center gap-md pb-sm">
+          <div class="w-[36px] h-[36px] rounded-full bg-brand-ink text-on-brand-ink flex items-center justify-center shrink-0">
+            <span data-design-text-token="label-md" class="font-label text-label-md text-on-brand-ink">BS</span>
+          </div>
+          <div class="flex flex-col">
+            <span data-design-text-token="label-lg" class="font-label text-label-lg text-text-primary">Budi Santoso</span>
+            <span data-design-text-token="label-sm" class="font-label text-label-sm text-text-secondary tabular-nums">12 Des 2026 • 4 menit baca</span>
+          </div>
+        </div>
+
+        <!-- 4 Paragraphs with generous line-height -->
+        <div class="flex flex-col gap-lg max-w-prose pt-sm">
+          <p data-design-text-token="body-lg" class="font-body text-body-lg text-text-primary text-pretty">
+            Kementerian Pendidikan resmi memperluas penerapan modul literasi digital di sejumlah sekolah menengah pada semester ini. Program tersebut dirancang agar siswa mampu memilah informasi secara kritis di tengah derasnya arus berita daring.
+          </p>
+          <p data-design-text-token="body-lg" class="font-body text-body-lg text-text-primary text-pretty">
+            Dalam pelaksanaannya, guru pendamping mengajak siswa membedah struktur artikel berita, memeriksa keabsahan sumber rujukan, serta memahami etika berdiskusi di ruang publik digital secara santun.
+          </p>
+          <p data-design-text-token="body-lg" class="font-body text-body-lg text-text-primary text-pretty">
+            Sejumlah kepala sekolah menyambut baik pendekatan praktik langsung tersebut karena dinilai membantu siswa lebih fokus saat membaca materi panjang maupun mengevaluasi klaim informasi sehari-hari.
+          </p>
+          <p data-design-text-token="body-lg" class="font-body text-body-lg text-text-primary text-pretty">
+            Ke depan, modul serupa akan diintegrasikan ke dalam kegiatan perpustakaan sekolah agar kebiasaan membaca mendalam tetap terjaga di kalangan pelajar.
+          </p>
+        </div>
+      </article>
+
+      <!-- Pill Action Bar: Like, Dislike, Simpan -->
+      <section aria-label="Aksi pembaca" class="flex items-center justify-between gap-sm py-sm">
+        <button data-component-id="button-with-icon-active" data-component-type="button" data-component-variant="with-icon" type="button" class="inline-flex items-center justify-center gap-xs min-h-[44px] px-md py-sm rounded-full bg-brand-ink text-on-brand-ink shadow-sm font-label text-label-lg whitespace-nowrap">
+          <span class="material-symbols-outlined text-[18px]" style="font-variation-settings: &#39;FILL&#39; 1;" aria-hidden="true">thumb_up</span>
+          <span data-design-text-token="label-lg" class="tabular-nums">Like (48)</span>
+        </button>
+
+        <button data-component-id="button-with-icon" data-component-type="button" data-component-variant="with-icon" type="button" class="inline-flex items-center justify-center gap-xs min-h-[44px] px-md py-sm rounded-full bg-surface-card text-on-surface-card shadow-sm font-label text-label-lg hover:bg-surface-muted whitespace-nowrap">
+          <span class="material-symbols-outlined text-[18px] text-text-secondary" aria-hidden="true">thumb_down</span>
+          <span data-design-text-token="label-lg" class="tabular-nums">Dislike (2)</span>
+        </button>
+
+        <button data-component-id="button-with-icon" data-component-type="button" data-component-variant="with-icon" type="button" class="inline-flex items-center justify-center gap-xs min-h-[44px] px-md py-sm rounded-full bg-surface-card text-on-surface-card shadow-sm font-label text-label-lg hover:bg-surface-muted whitespace-nowrap">
+          <span class="material-symbols-outlined text-[18px] text-text-secondary" aria-hidden="true">bookmark_border</span>
+          <span data-design-text-token="label-lg">Simpan</span>
+        </button>
+      </section>
+
+      <!-- Diskusi Section -->
+      <section aria-label="Diskusi pembaca" class="flex flex-col gap-md pb-lg">
+        <h2 data-design-text-token="headline-md" class="font-headline text-headline-md text-text-primary tabular-nums">Diskusi (2)</h2>
+
+        <!-- Guest State -->
+        <div class="bg-surface-card rounded-lg p-lg shadow-sm flex flex-col gap-sm">
+          <span data-design-text-token="label-sm" class="font-label text-label-sm text-text-secondary">Tamu (Guest)</span>
+          <a href="../masuk/Masuk.html" data-component-id="button-primary" data-component-type="button" data-component-variant="primary" class="w-full inline-flex items-center justify-center min-h-[44px] px-xl py-sm rounded-full bg-brand-ink text-on-brand-ink font-label text-label-lg hover:opacity-90">
+            <span data-design-text-token="label-lg">Masuk untuk berkomentar</span>
+          </a>
+        </div>
+
+        <!-- Member State -->
+        <form class="bg-surface-card rounded-lg p-lg shadow-sm flex flex-col gap-sm">
+          <span data-design-text-token="label-sm" class="font-label text-label-sm text-text-secondary">Anggota (Member)</span>
+          <textarea id="komentar-member" rows="2" aria-label="Tulis komentar" placeholder="Tulis komentar Anda..." class="w-full bg-bg-primary border-0 rounded p-md font-body text-body-md text-text-primary placeholder:text-text-secondary focus:ring-1 focus:ring-brand-ink"></textarea>
+          <div class="flex justify-end">
+            <button data-component-id="button-primary" data-component-type="button" data-component-variant="primary" type="button" class="inline-flex items-center justify-center min-h-[40px] px-xl py-xs rounded-full bg-brand-ink text-on-brand-ink font-label text-label-lg hover:opacity-90">
+              <span data-design-text-token="label-lg">Kirim</span>
+            </button>
+          </div>
+        </form>
+
+        <!-- 2 Sample Comments -->
+        <div class="flex flex-col gap-sm">
+          <div class="bg-surface-card rounded-lg p-lg shadow-sm flex flex-col gap-xs">
+            <div class="flex items-center justify-between gap-sm">
+              <span data-design-text-token="label-lg" class="font-label text-label-lg text-text-primary">Pembaca Demo</span>
+              <span data-design-text-token="label-sm" class="font-label text-label-sm text-text-secondary tabular-nums">2 jam lalu</span>
+            </div>
+            <p data-design-text-token="body-md" class="font-body text-body-md text-text-primary text-pretty">
+              Langkah yang sangat tepat. Kemampuan memeriksa sumber berita memang perlu dilatih sejak bangku sekolah.
+            </p>
+          </div>
+
+          <div class="bg-surface-card rounded-lg p-lg shadow-sm flex flex-col gap-xs">
+            <div class="flex items-center justify-between gap-sm">
+              <span data-design-text-token="label-lg" class="font-label text-label-lg text-text-primary">Mahasiswa Satu</span>
+              <span data-design-text-token="label-sm" class="font-label text-label-sm text-text-secondary tabular-nums">5 jam lalu</span>
+            </div>
+            <p data-design-text-token="body-md" class="font-body text-body-md text-text-primary text-pretty">
+              Semoga modul pendampingan untuk guru di daerah juga terus diperbarui secara berkala.
+            </p>
+          </div>
+        </div>
+      </section>
+
+    </main>
+
+    <!-- Minimalist 3-Tab Bottom Navigation -->
+    <nav aria-label="Navigasi utama" class="fixed bottom-0 left-0 right-0 z-30 bg-surface-card shadow-md">
+      <div class="max-w-md mx-auto grid grid-cols-3 min-h-[64px]">
+        <a href="../beranda/Beranda.html" class="flex flex-col items-center justify-center gap-xs py-sm text-brand-ink">
+          <span class="material-symbols-outlined text-[22px]" style="font-variation-settings: &#39;FILL&#39; 1;" aria-hidden="true">home</span>
+          <span data-design-text-token="label-md" class="font-label text-label-md">Beranda</span>
+        </a>
+        <a href="../eksplorasi/Eksplorasi.html" class="flex flex-col items-center justify-center gap-xs py-sm text-text-secondary hover:text-brand-ink">
+          <span class="material-symbols-outlined text-[22px]" aria-hidden="true">explore</span>
+          <span data-design-text-token="label-sm" class="font-label text-label-sm">Eksplorasi</span>
+        </a>
+        <a href="../masuk/Masuk.html" class="flex flex-col items-center justify-center gap-xs py-sm text-text-secondary hover:text-brand-ink">
+          <span class="material-symbols-outlined text-[22px]" aria-hidden="true">person</span>
+          <span data-design-text-token="label-sm" class="font-label text-label-sm">Masuk</span>
+        </a>
+      </div>
+    </nav>
+
+  </div>
+
+
+</body></html>

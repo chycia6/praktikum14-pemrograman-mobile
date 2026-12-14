@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
 
 typedef Json = Map<String, dynamic>;
@@ -6,24 +7,32 @@ int number(Object? x) => int.tryParse('$x') ?? 0;
 String str(Object? x) => x?.toString() ?? '';
 
 class Api {
-  static const base = String.fromEnvironment(
-    'API_URL',
-    defaultValue: 'http://10.0.2.2/newshub_api/index.php',
-  );
+  static const String _envUrl = String.fromEnvironment('API_URL');
+
+  static String get base {
+    if (_envUrl.isNotEmpty) return _envUrl;
+    if (kIsWeb) return 'http://localhost/php/index.php';
+    return 'http://10.0.2.2/php/index.php';
+  }
+
   String? token;
   Json? user;
   String get role => str(user?['role']);
   bool get member => role == 'member';
   bool get admin => role == 'admin';
+
   Future<Json> request(
     String method,
     String action, {
     int? id,
     Json? body,
   }) async {
-    final uri = Uri.parse(
-      base,
-    ).replace(queryParameters: {'action': action, if (id != null) 'id': '$id'});
+    final uri = Uri.parse(base).replace(
+      queryParameters: {
+        'action': action,
+        if (id != null) 'id': '$id',
+      },
+    );
     final req = http.Request(method, uri);
     req.headers['Content-Type'] = 'application/json';
     if (token != null) req.headers['X-Auth-Token'] = token!;
@@ -37,10 +46,12 @@ class Api {
     } catch (_) {
       throw Exception('Respons bukan JSON. Periksa URL dan PHP.');
     }
-    if (decoded is! Map<String, dynamic>)
+    if (decoded is! Map<String, dynamic>) {
       throw Exception('Respons tidak valid');
-    if (res.statusCode < 200 || res.statusCode >= 300)
+    }
+    if (res.statusCode < 200 || res.statusCode >= 300) {
       throw Exception('HTTP ${res.statusCode}: ${decoded['message']}');
+    }
     return decoded;
   }
 
@@ -54,6 +65,7 @@ class Api {
   Future<Json> detail(int id) async => Map<String, dynamic>.from(
     (await request('GET', 'articles', id: id))['data'] as Map,
   );
+
   Future<void> login(String email, String password) async {
     final r = await request(
       'POST',

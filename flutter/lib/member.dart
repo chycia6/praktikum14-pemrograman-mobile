@@ -1,12 +1,15 @@
 import 'package:flutter/material.dart';
 import 'api.dart';
-import 'ui.dart';
+import 'auth.dart';
 import 'reader.dart';
+import 'ui.dart';
 
 class InteractiveDetail extends StatefulWidget {
   final int id;
   final Future<bool> Function() login;
+
   const InteractiveDetail(this.id, {super.key, required this.login});
+
   @override
   State<InteractiveDetail> createState() => _InteractiveDetailState();
 }
@@ -15,6 +18,7 @@ class _InteractiveDetailState extends State<InteractiveDetail> {
   final comment = TextEditingController();
   late Future<List<dynamic>> future;
   bool busy = false;
+
   @override
   void initState() {
     super.initState();
@@ -39,6 +43,7 @@ class _InteractiveDetailState extends State<InteractiveDetail> {
     String endpoint, {
     int? id,
     Json? body,
+    String? successMessage,
   }) async {
     if (!api.member) {
       if (api.admin) {
@@ -48,9 +53,9 @@ class _InteractiveDetailState extends State<InteractiveDetail> {
       final ok = await showDialog<bool>(
         context: context,
         builder: (d) => AlertDialog(
-          title: const Text('Gabung dengan NewsHub'),
+          title: const Text('Gabung dengan NewsHub.'),
           content: const Text(
-            'Masuk atau daftar untuk berinteraksi dengan berita.',
+            'Masuk atau daftar sebagai pembaca untuk berinteraksi dengan berita.',
           ),
           actions: [
             TextButton(
@@ -67,7 +72,7 @@ class _InteractiveDetailState extends State<InteractiveDetail> {
       if (ok == true && mounted) {
         await widget.login();
         if (mounted) setState(reload);
-      } // Tekan aksi lagi setelah login.
+      }
       return;
     }
     if (!mounted) return;
@@ -76,163 +81,586 @@ class _InteractiveDetailState extends State<InteractiveDetail> {
       await api.request(method, endpoint, id: id ?? widget.id, body: body);
       if (mounted) {
         if (endpoint == 'comments' && method == 'POST') comment.clear();
+        if (successMessage != null) {
+          notice(context, successMessage, isSuccess: true);
+        }
         setState(reload);
       }
     } catch (e) {
-      if (mounted) notice(context, e);
+      if (mounted) notice(context, e, isError: true);
     } finally {
       if (mounted) setState(() => busy = false);
     }
   }
 
   @override
-  Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(title: const Text('NewsHub.')),
-    body: FutureBuilder<List<dynamic>>(
-      future: future,
-      builder: (c, s) {
-        if (s.connectionState != ConnectionState.done)
-          return const Center(child: CircularProgressIndicator());
-        if (s.hasError) return LoadError(s.error!, () => setState(reload));
-        final a = s.data![0] as Json;
-        final comments = s.data![1] as List<Json>;
-        final reaction = str(a['my_reaction']);
-        final saved = a['bookmarked'] == true;
-        return ListView(
-          padding: const EdgeInsets.all(20),
-          children: [
-            ArticleBody(a),
-            Wrap(
-              spacing: 8,
-              runSpacing: 8,
+  Widget build(BuildContext context) {
+    return Scaffold(
+      backgroundColor: AppColors.bgPrimary,
+      body: FutureBuilder<List<dynamic>>(
+        future: future,
+        builder: (context, snapshot) {
+          if (snapshot.connectionState != ConnectionState.done) {
+            return const LoadingStateView();
+          }
+          if (snapshot.hasError) {
+            return LoadError(snapshot.error!, () => setState(reload));
+          }
+
+          final a = snapshot.data![0] as Json;
+          final comments = snapshot.data![1] as List<Json>;
+          final reaction = str(a['my_reaction']);
+          final saved = a['bookmarked'] == true;
+
+          return ArticleDetailShell(
+            article: a,
+            extraSections: [
+              const SizedBox(height: AppSpacing.sm),
+              // Pill Action Bar: Like, Dislike, Simpan
+              Wrap(
+                spacing: AppSpacing.sm,
+                runSpacing: AppSpacing.sm,
+                children: [
+                  _DetailPillButton(
+                    active: reaction == 'like',
+                    icon: reaction == 'like'
+                        ? Icons.thumb_up
+                        : Icons.thumb_up_alt_outlined,
+                    label: 'Like (${a['likes']})',
+                    onTap: busy
+                        ? null
+                        : () => action(
+                            'PUT',
+                            'reactions',
+                            body: {
+                              'reaction_type': reaction == 'like'
+                                  ? 'none'
+                                  : 'like',
+                            },
+                          ),
+                  ),
+                  _DetailPillButton(
+                    active: reaction == 'dislike',
+                    icon: reaction == 'dislike'
+                        ? Icons.thumb_down
+                        : Icons.thumb_down_alt_outlined,
+                    label: 'Dislike (${a['dislikes']})',
+                    onTap: busy
+                        ? null
+                        : () => action(
+                            'PUT',
+                            'reactions',
+                            body: {
+                              'reaction_type': reaction == 'dislike'
+                                  ? 'none'
+                                  : 'dislike',
+                            },
+                          ),
+                  ),
+                  _DetailPillButton(
+                    active: saved,
+                    icon: saved ? Icons.bookmark : Icons.bookmark_border,
+                    label: saved ? 'Tersimpan' : 'Simpan',
+                    onTap: busy
+                        ? null
+                        : () => action(
+                            saved ? 'DELETE' : 'PUT',
+                            'bookmarks',
+                            successMessage: saved
+                                ? 'Dihapus dari daftar tersimpan.'
+                                : 'Berita disimpan ke Reading List.',
+                          ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: AppSpacing.xl),
+              // Diskusi Section
+              Text('Diskusi (${comments.length})', style: AppText.headlineMd),
+              const SizedBox(height: AppSpacing.md),
+              if (api.member)
+                Container(
+                  padding: const EdgeInsets.all(AppSpacing.lg),
+                  decoration: BoxDecoration(
+                    color: AppColors.surfaceCard,
+                    borderRadius: BorderRadius.circular(AppRadii.lg),
+                    boxShadow: softCardShadow,
+                  ),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      const Text('Anggota (Member)', style: AppText.labelSm),
+                      const SizedBox(height: AppSpacing.sm),
+                      TextField(
+                        controller: comment,
+                        maxLength: 1000,
+                        minLines: 2,
+                        maxLines: 4,
+                        style: AppText.bodyMd,
+                        decoration: InputDecoration(
+                          hintText: 'Tulis komentar Anda...',
+                          filled: true,
+                          fillColor: AppColors.bgPrimary,
+                          border: OutlineInputBorder(
+                            borderRadius: BorderRadius.circular(AppRadii.base),
+                            borderSide: BorderSide.none,
+                          ),
+                          enabledBorder: OutlineInputBorder(
+                            borderRadius: BorderRadius.circular(AppRadii.base),
+                            borderSide: BorderSide.none,
+                          ),
+                          focusedBorder: OutlineInputBorder(
+                            borderRadius: BorderRadius.circular(AppRadii.base),
+                            borderSide: const BorderSide(
+                              color: AppColors.brandInk,
+                            ),
+                          ),
+                        ),
+                      ),
+                      const SizedBox(height: AppSpacing.sm),
+                      Align(
+                        alignment: Alignment.centerRight,
+                        child: FilledButton(
+                          style: FilledButton.styleFrom(
+                            minimumSize: const Size(0, 40),
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: AppSpacing.xl,
+                            ),
+                          ),
+                          onPressed: busy
+                              ? null
+                              : () {
+                                  if (comment.text.trim().isEmpty) {
+                                    notice(
+                                      context,
+                                      'Komentar tidak boleh kosong',
+                                      isError: true,
+                                    );
+                                    return;
+                                  }
+                                  action(
+                                    'POST',
+                                    'comments',
+                                    body: {'comment': comment.text},
+                                    successMessage: 'Komentar terkirim.',
+                                  );
+                                },
+                          child: const Text('Kirim'),
+                        ),
+                      ),
+                    ],
+                  ),
+                )
+              else if (!api.admin)
+                Container(
+                  padding: const EdgeInsets.all(AppSpacing.lg),
+                  decoration: BoxDecoration(
+                    color: AppColors.surfaceCard,
+                    borderRadius: BorderRadius.circular(AppRadii.lg),
+                    boxShadow: softCardShadow,
+                  ),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      const Text('Tamu (Guest)', style: AppText.labelSm),
+                      const SizedBox(height: AppSpacing.sm),
+                      FilledButton(
+                        onPressed: busy
+                            ? null
+                            : () => action('POST', 'comments'),
+                        child: const Text('Masuk untuk berkomentar'),
+                      ),
+                    ],
+                  ),
+                ),
+              const SizedBox(height: AppSpacing.md),
+              if (comments.isEmpty)
+                const EmptyStateView(
+                  icon: Icons.chat_bubble_outline_rounded,
+                  title: 'Belum ada komentar',
+                  subtitle: 'Jadilah yang pertama berbagi pandangan di diskusi ini.',
+                )
+              else
+                ...comments.map(
+                  (m) => Padding(
+                    padding: const EdgeInsets.only(bottom: AppSpacing.sm),
+                    child: CommentCard(
+                      comment: m,
+                      trailing:
+                          api.member &&
+                              number(m['user_id']) == number(api.user?['id'])
+                          ? IconButton(
+                              tooltip: 'Hapus komentar',
+                              visualDensity: VisualDensity.compact,
+                              padding: EdgeInsets.zero,
+                              constraints: const BoxConstraints(
+                                minWidth: 32,
+                                minHeight: 32,
+                              ),
+                              icon: const Icon(
+                                Icons.delete_outline_rounded,
+                                size: 18,
+                                color: AppColors.statusError,
+                              ),
+                              onPressed: busy
+                                  ? null
+                                  : () async {
+                                      if (await confirm(
+                                            context,
+                                            'Hapus komentar?',
+                                            'Komentar Anda akan dihapus.',
+                                          ) &&
+                                          mounted) {
+                                        await action(
+                                          'DELETE',
+                                          'comments',
+                                          id: number(m['id']),
+                                          successMessage: 'Komentar dihapus.',
+                                        );
+                                      }
+                                    },
+                            )
+                          : null,
+                    ),
+                  ),
+                ),
+            ],
+          );
+        },
+      ),
+    );
+  }
+}
+
+class _DetailPillButton extends StatelessWidget {
+  final bool active;
+  final IconData icon;
+  final String label;
+  final VoidCallback? onTap;
+
+  const _DetailPillButton({
+    required this.active,
+    required this.icon,
+    required this.label,
+    required this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      decoration: BoxDecoration(
+        color: active ? AppColors.brandInk : AppColors.surfaceCard,
+        borderRadius: BorderRadius.circular(999),
+        boxShadow: softCardShadow,
+      ),
+      child: Material(
+        color: Colors.transparent,
+        borderRadius: BorderRadius.circular(999),
+        child: InkWell(
+          borderRadius: BorderRadius.circular(999),
+          onTap: onTap,
+          child: Container(
+            constraints: const BoxConstraints(minHeight: 44),
+            padding: const EdgeInsets.symmetric(
+              horizontal: AppSpacing.md + 2,
+              vertical: AppSpacing.sm,
+            ),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
               children: [
-                FilterChip(
-                  label: Text('${a['likes']} Like'),
-                  avatar: const Icon(Icons.thumb_up_alt_outlined, size: 18),
-                  selected: reaction == 'like',
-                  onSelected: busy
-                      ? null
-                      : (_) => action(
-                          'PUT',
-                          'reactions',
-                          body: {
-                            'reaction_type': reaction == 'like'
-                                ? 'none'
-                                : 'like',
-                          },
-                        ),
+                Icon(
+                  icon,
+                  size: 18,
+                  color: active ? Colors.white : AppColors.textSecondary,
                 ),
-                FilterChip(
-                  label: Text('${a['dislikes']} Dislike'),
-                  avatar: const Icon(Icons.thumb_down_alt_outlined, size: 18),
-                  selected: reaction == 'dislike',
-                  onSelected: busy
-                      ? null
-                      : (_) => action(
-                          'PUT',
-                          'reactions',
-                          body: {
-                            'reaction_type': reaction == 'dislike'
-                                ? 'none'
-                                : 'dislike',
-                          },
-                        ),
-                ),
-                ActionChip(
-                  avatar: Icon(saved ? Icons.bookmark : Icons.bookmark_border),
-                  label: Text(saved ? 'Tersimpan' : 'Simpan'),
-                  onPressed: busy
-                      ? null
-                      : () => action(saved ? 'DELETE' : 'PUT', 'bookmarks'),
+                const SizedBox(width: AppSpacing.xs + 2),
+                Text(
+                  label,
+                  style: AppText.labelLg.copyWith(
+                    color: active ? Colors.white : AppColors.textPrimary,
+                  ),
                 ),
               ],
             ),
-            const SizedBox(height: 12),
-            const Divider(),
-            Text(
-              'Diskusi (${comments.length})',
-              style: const TextStyle(fontSize: 23, fontWeight: FontWeight.w800),
-            ),
-            const SizedBox(height: 12),
-            if (api.member) ...[
-              TextField(
-                controller: comment,
-                maxLength: 1000,
-                maxLines: 3,
-                decoration: const InputDecoration(
-                  hintText: 'Tulis komentar Anda...',
-                ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Halaman Akun Member sesuai akun_member_newshub/code.html (Profil + Berita Tersimpan + Keluar).
+class MemberAccountPage extends StatefulWidget {
+  final OpenArticle openArticle;
+  final VoidCallback changed;
+
+  const MemberAccountPage({
+    super.key,
+    required this.openArticle,
+    required this.changed,
+  });
+
+  @override
+  State<MemberAccountPage> createState() => _MemberAccountPageState();
+}
+
+class _MemberAccountPageState extends State<MemberAccountPage> {
+  late Future<List<Json>> bookmarksFuture;
+  bool busy = false;
+
+  @override
+  void initState() {
+    super.initState();
+    reload();
+  }
+
+  void reload() {
+    bookmarksFuture = api.list('bookmarks');
+  }
+
+  Future<void> refresh() async {
+    setState(reload);
+    try {
+      await bookmarksFuture;
+    } catch (_) {}
+  }
+
+  Future<void> _logout() async {
+    setState(() => busy = true);
+    try {
+      await api.logout();
+    } catch (e) {
+      if (mounted) notice(context, e, isError: true);
+    } finally {
+      if (mounted) {
+        setState(() => busy = false);
+        widget.changed();
+      }
+    }
+  }
+
+  Future<void> _removeBookmark(Json article) async {
+    setState(() => busy = true);
+    try {
+      await api.request('DELETE', 'bookmarks', id: number(article['id']));
+      if (mounted) {
+        notice(context, 'Dihapus dari berita tersimpan.');
+        setState(reload);
+      }
+    } catch (e) {
+      if (mounted) notice(context, e, isError: true);
+    } finally {
+      if (mounted) setState(() => busy = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final horizontal = ResponsiveContainer.horizontalMargin(context);
+    final name = str(api.user?['name']);
+    final email = str(api.user?['email']);
+
+    return SafeArea(
+      bottom: false,
+      child: RefreshIndicator(
+        color: AppColors.brandInk,
+        onRefresh: refresh,
+        child: ListView(
+          physics: const AlwaysScrollableScrollPhysics(),
+          padding: const EdgeInsets.only(bottom: AppSpacing.xxl),
+          children: [
+            ResponsiveContainer(
+              maxWidth: 840,
+              padding: EdgeInsets.fromLTRB(
+                horizontal,
+                AppSpacing.lg,
+                horizontal,
+                0,
               ),
-              Align(
-                alignment: Alignment.centerRight,
-                child: FilledButton.icon(
-                  onPressed: busy
-                      ? null
-                      : () {
-                          if (comment.text.trim().isEmpty) {
-                            notice(context, 'Komentar tidak boleh kosong');
-                            return;
-                          }
-                          action(
-                            'POST',
-                            'comments',
-                            body: {'comment': comment.text},
-                          );
-                        },
-                  icon: const Icon(Icons.send),
-                  label: const Text('Kirim'),
-                ),
-              ),
-            ] else if (!api.admin)
-              OutlinedButton.icon(
-                onPressed: busy ? null : () => action('POST', 'comments'),
-                icon: const Icon(Icons.login),
-                label: const Text('Masuk untuk berkomentar'),
-              ),
-            if (comments.isEmpty)
-              const Padding(
-                padding: EdgeInsets.all(16),
-                child: Text('Belum ada komentar.'),
-              ),
-            ...comments.map(
-              (m) => Card(
-                child: ListTile(
-                  leading: const CircleAvatar(
-                    child: Icon(Icons.person_outline),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Row(
+                    children: [
+                      const Expanded(
+                        child: Text('Akun Saya', style: AppText.headlineLg),
+                      ),
+                      const SizedBox(width: AppSpacing.sm),
+                      _LogoutPillButton(busy: busy, onTap: _logout),
+                    ],
                   ),
-                  title: Text(
-                    str(m['name']),
-                    style: const TextStyle(fontWeight: FontWeight.bold),
-                  ),
-                  subtitle: Text('${m['comment']}\n${m['created_at']}'),
-                  trailing:
-                      api.member &&
-                          number(m['user_id']) == number(api.user?['id'])
-                      ? IconButton(
-                          icon: const Icon(Icons.delete_outline),
-                          onPressed: busy
-                              ? null
-                              : () async {
-                                  if (await confirm(
+                  const SizedBox(height: AppSpacing.xl),
+                  Container(
+                    padding: const EdgeInsets.all(AppSpacing.xl),
+                    decoration: BoxDecoration(
+                      color: AppColors.surfaceCard,
+                      borderRadius: BorderRadius.circular(AppRadii.xl),
+                      boxShadow: softCardShadow,
+                    ),
+                    child: Column(
+                      children: [
+                        InitialsAvatar(
+                          name: name,
+                          size: 64,
+                          textStyle: AppText.headlineMd,
+                        ),
+                        const SizedBox(height: AppSpacing.md),
+                        Row(
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Flexible(
+                              child: Text(
+                                name,
+                                style: AppText.headlineMd,
+                                textAlign: TextAlign.center,
+                              ),
+                            ),
+                            const SizedBox(width: AppSpacing.xs),
+                            IconButton(
+                              tooltip: 'Edit nama',
+                              visualDensity: VisualDensity.compact,
+                              onPressed: busy
+                                  ? null
+                                  : () async {
+                                      final updated = await editProfileName(
                                         context,
-                                        'Hapus komentar?',
-                                        'Komentar Anda akan dihapus.',
-                                      ) &&
-                                      mounted)
-                                    await action(
-                                      'DELETE',
-                                      'comments',
-                                      id: number(m['id']),
+                                      );
+                                      if (updated && mounted) setState(() {});
+                                    },
+                              icon: const Icon(
+                                Icons.edit_outlined,
+                                size: 18,
+                                color: AppColors.textSecondary,
+                              ),
+                            ),
+                          ],
+                        ),
+                        Text(email, style: AppText.labelSm),
+                        const SizedBox(height: AppSpacing.md),
+                        const AccentSandBadge('Member'),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(height: AppSpacing.xl),
+                  FutureBuilder<List<Json>>(
+                    future: bookmarksFuture,
+                    builder: (context, snapshot) {
+                      if (snapshot.connectionState != ConnectionState.done) {
+                        return const LoadingStateView();
+                      }
+                      if (snapshot.hasError) {
+                        return LoadError(
+                          snapshot.error!,
+                          () => setState(reload),
+                        );
+                      }
+                      final savedItems = snapshot.data!;
+                      return Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          Row(
+                            children: [
+                              const Expanded(
+                                child: Text(
+                                  'Berita Tersimpan',
+                                  style: AppText.headlineMd,
+                                ),
+                              ),
+                              Text(
+                                '${savedItems.length} artikel',
+                                style: AppText.labelSm,
+                              ),
+                            ],
+                          ),
+                          const SizedBox(height: AppSpacing.md),
+                          if (savedItems.isEmpty)
+                            const EmptyStateView(
+                              icon: Icons.bookmark_border_rounded,
+                              title: 'Belum ada berita tersimpan',
+                              subtitle:
+                                  'Simpan artikel pilihan Anda dari halaman detail berita untuk dibaca kembali nanti.',
+                            )
+                          else
+                            ...savedItems.map(
+                              (a) => Padding(
+                                padding: const EdgeInsets.only(
+                                  bottom: AppSpacing.md,
+                                ),
+                                child: NewsCard(
+                                  a,
+                                  () async {
+                                    await widget.openArticle(
+                                      context,
+                                      number(a['id']),
                                     );
-                                },
-                        )
-                      : null,
-                ),
+                                    if (mounted) setState(reload);
+                                  },
+                                  badgeTrailing: IconButton(
+                                    tooltip: 'Hapus dari daftar tersimpan',
+                                    visualDensity: VisualDensity.compact,
+                                    padding: EdgeInsets.zero,
+                                    constraints: const BoxConstraints(
+                                      minWidth: 32,
+                                      minHeight: 32,
+                                    ),
+                                    onPressed: busy
+                                        ? null
+                                        : () => _removeBookmark(a),
+                                    icon: const Icon(
+                                      Icons.bookmark_rounded,
+                                      size: 20,
+                                      color: AppColors.brandInk,
+                                    ),
+                                  ),
+                                ),
+                              ),
+                            ),
+                        ],
+                      );
+                    },
+                  ),
+                ],
               ),
             ),
           ],
-        );
-      },
-    ),
-  );
+        ),
+      ),
+    );
+  }
+}
+
+class _LogoutPillButton extends StatelessWidget {
+  final bool busy;
+  final VoidCallback onTap;
+
+  const _LogoutPillButton({required this.busy, required this.onTap});
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      decoration: BoxDecoration(
+        color: AppColors.surfaceCard,
+        borderRadius: BorderRadius.circular(999),
+        boxShadow: softCardShadow,
+      ),
+      child: Material(
+        color: Colors.transparent,
+        borderRadius: BorderRadius.circular(999),
+        child: InkWell(
+          borderRadius: BorderRadius.circular(999),
+          onTap: busy ? null : onTap,
+          child: Padding(
+            padding: const EdgeInsets.symmetric(
+              horizontal: AppSpacing.lg,
+              vertical: AppSpacing.sm,
+            ),
+            child: Text(
+              busy ? 'Keluar...' : 'Keluar',
+              style: AppText.labelLg.copyWith(color: AppColors.brandInk),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
 }
