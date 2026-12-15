@@ -749,15 +749,20 @@ class _FontStepButton extends StatelessWidget {
 class CommentCard extends StatelessWidget {
   final Json comment;
   final Widget? trailing;
+  final VoidCallback? onLike;
 
   const CommentCard({
     super.key,
     required this.comment,
     this.trailing,
+    this.onLike,
   });
 
   @override
   Widget build(BuildContext context) {
+    final likes = number(comment['likes']);
+    final liked = comment['liked'] == true;
+
     return Container(
       padding: const EdgeInsets.all(AppSpacing.lg),
       decoration: BoxDecoration(
@@ -788,6 +793,41 @@ class CommentCard extends StatelessWidget {
           ),
           const SizedBox(height: AppSpacing.xs),
           Text(str(comment['comment']), style: AppText.bodyMd),
+          if (onLike != null || likes > 0) ...[
+            const SizedBox(height: AppSpacing.sm),
+            Material(
+              color: liked ? AppColors.brandInk : AppColors.surfaceMuted,
+              borderRadius: BorderRadius.circular(999),
+              child: InkWell(
+                borderRadius: BorderRadius.circular(999),
+                onTap: onLike,
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: AppSpacing.md,
+                    vertical: AppSpacing.xs + 2,
+                  ),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Icon(
+                        liked ? Icons.thumb_up : Icons.thumb_up_alt_outlined,
+                        size: 14,
+                        color: liked ? Colors.white : AppColors.textPrimary,
+                      ),
+                      const SizedBox(width: AppSpacing.xs + 2),
+                      Text(
+                        'Like ($likes)',
+                        style: AppText.labelSm.copyWith(
+                          color: liked ? Colors.white : AppColors.textPrimary,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          ],
         ],
       ),
     );
