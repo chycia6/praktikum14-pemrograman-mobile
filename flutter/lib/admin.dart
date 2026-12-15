@@ -16,6 +16,7 @@ class AdminAccountPage extends StatefulWidget {
 
 class _AdminAccountPageState extends State<AdminAccountPage> {
   int _tabIndex = 0; // 0: Kelola Berita, 1: Kelola Kategori
+  Future<Json>? _statsFuture;
   late Future<List<Json>> _articlesFuture;
   late Future<List<Json>> _categoriesFuture;
   final TextEditingController _newCategoryCtrl = TextEditingController();
@@ -34,14 +35,26 @@ class _AdminAccountPageState extends State<AdminAccountPage> {
   }
 
   void _reloadAll() {
+    _statsFuture = api.request('GET', 'stats');
     _articlesFuture = api.list('articles');
     _categoriesFuture = api.list('categories');
   }
 
+  void _reloadStats() {
+    _statsFuture = api.request('GET', 'stats');
+  }
+
+  Future<Json> _ensureStatsFuture() =>
+      _statsFuture ??= api.request('GET', 'stats');
+
   Future<void> _refresh() async {
     setState(_reloadAll);
     try {
-      await Future.wait([_articlesFuture, _categoriesFuture]);
+      await Future.wait([
+        _ensureStatsFuture(),
+        _articlesFuture,
+        _categoriesFuture,
+      ]);
     } catch (_) {}
   }
 
@@ -71,6 +84,7 @@ class _AdminAccountPageState extends State<AdminAccountPage> {
         isSuccess: true,
       );
       setState(() {
+        _reloadStats();
         _articlesFuture = api.list('articles');
       });
     }
@@ -91,6 +105,7 @@ class _AdminAccountPageState extends State<AdminAccountPage> {
       if (mounted) {
         notice(context, 'Berita dihapus.', isSuccess: true);
         setState(() {
+          _reloadStats();
           _articlesFuture = api.list('articles');
         });
       }
@@ -114,6 +129,7 @@ class _AdminAccountPageState extends State<AdminAccountPage> {
       if (mounted) {
         notice(context, 'Kategori ditambahkan.', isSuccess: true);
         setState(() {
+          _reloadStats();
           _categoriesFuture = api.list('categories');
         });
       }
@@ -144,6 +160,7 @@ class _AdminAccountPageState extends State<AdminAccountPage> {
       if (mounted) {
         notice(context, 'Kategori diperbarui.', isSuccess: true);
         setState(() {
+          _reloadStats();
           _categoriesFuture = api.list('categories');
           _articlesFuture = api.list('articles');
         });
@@ -170,6 +187,7 @@ class _AdminAccountPageState extends State<AdminAccountPage> {
       if (mounted) {
         notice(context, 'Kategori dihapus.', isSuccess: true);
         setState(() {
+          _reloadStats();
           _categoriesFuture = api.list('categories');
         });
       }
@@ -180,8 +198,8 @@ class _AdminAccountPageState extends State<AdminAccountPage> {
     }
   }
 
-  void _pushAdminTool(String title, Widget page) {
-    Navigator.push(
+  Future<void> _pushAdminTool(String title, Widget page) async {
+    await Navigator.push(
       context,
       MaterialPageRoute(
         builder: (_) => Scaffold(
@@ -191,6 +209,7 @@ class _AdminAccountPageState extends State<AdminAccountPage> {
         ),
       ),
     );
+    if (mounted) setState(_reloadStats);
   }
 
   @override
@@ -279,21 +298,14 @@ class _AdminAccountPageState extends State<AdminAccountPage> {
                       ],
                     ),
                   ),
+                  const SizedBox(height: AppSpacing.lg),
+                  _buildStatsSection(),
                   const SizedBox(height: AppSpacing.md),
-                  // Akses cepat fitur admin existing (Ringkasan, Komentar, Member)
+                  // Akses cepat moderasi komentar & kelola member
                   SingleChildScrollView(
                     scrollDirection: Axis.horizontal,
                     child: Row(
                       children: [
-                        _QuickToolChip(
-                          icon: Icons.analytics_outlined,
-                          label: 'Ringkasan',
-                          onTap: () => _pushAdminTool(
-                            'Ringkasan Portal',
-                            const Dashboard(),
-                          ),
-                        ),
-                        const SizedBox(width: AppSpacing.sm),
                         _QuickToolChip(
                           icon: Icons.chat_bubble_outline_rounded,
                           label: 'Moderasi Komentar',
@@ -353,6 +365,108 @@ class _AdminAccountPageState extends State<AdminAccountPage> {
           ],
         ),
       ),
+    );
+  }
+
+  Widget _buildStatsSection() {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Row(
+          children: [
+            const Expanded(
+              child: Text('Statistik Portal', style: AppText.titleMd),
+            ),
+            IconButton(
+              tooltip: 'Muat ulang statistik',
+              visualDensity: VisualDensity.compact,
+              onPressed: () => setState(_reloadStats),
+              icon: const Icon(
+                Icons.refresh_rounded,
+                size: 18,
+                color: AppColors.brandInk,
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: AppSpacing.xs),
+        FutureBuilder<Json>(
+          future: _ensureStatsFuture(),
+          builder: (context, snapshot) {
+            if (snapshot.connectionState != ConnectionState.done) {
+              return Container(
+                height: 92,
+                alignment: Alignment.center,
+                decoration: BoxDecoration(
+                  color: AppColors.surfaceCard,
+                  borderRadius: BorderRadius.circular(AppRadii.lg),
+                  boxShadow: softCardShadow,
+                ),
+                child: const SizedBox.square(
+                  dimension: 22,
+                  child: CircularProgressIndicator(
+                    strokeWidth: 2.2,
+                    color: AppColors.brandInk,
+                  ),
+                ),
+              );
+            }
+            if (snapshot.hasError) {
+              return Container(
+                padding: const EdgeInsets.all(AppSpacing.md),
+                decoration: BoxDecoration(
+                  color: AppColors.surfaceCard,
+                  borderRadius: BorderRadius.circular(AppRadii.lg),
+                  boxShadow: softCardShadow,
+                ),
+                child: Row(
+                  children: [
+                    const Icon(
+                      Icons.error_outline_rounded,
+                      size: 18,
+                      color: AppColors.statusError,
+                    ),
+                    const SizedBox(width: AppSpacing.sm),
+                    Expanded(
+                      child: Text(
+                        'Gagal memuat statistik.',
+                        style: AppText.labelSm.copyWith(
+                          color: AppColors.textPrimary,
+                        ),
+                      ),
+                    ),
+                    TextButton(
+                      onPressed: () => setState(_reloadStats),
+                      child: const Text('Coba lagi'),
+                    ),
+                  ],
+                ),
+              );
+            }
+            final data = (snapshot.data?['data'] as Map?) ?? const {};
+            return _PortalStatsGrid(
+              data: data,
+              onTapMetric: (key) {
+                if (key == 'articles') {
+                  setState(() => _tabIndex = 0);
+                } else if (key == 'categories') {
+                  setState(() => _tabIndex = 1);
+                } else if (key == 'comments') {
+                  _pushAdminTool(
+                    'Moderasi Komentar',
+                    const ManagePage('moderation'),
+                  );
+                } else if (key == 'members') {
+                  _pushAdminTool(
+                    'Kelola Member',
+                    const ManagePage('members'),
+                  );
+                }
+              },
+            );
+          },
+        ),
+      ],
     );
   }
 
@@ -754,6 +868,82 @@ class _MiniActionPill extends StatelessWidget {
   }
 }
 
+typedef _PortalStatSpec = ({String key, String label, IconData icon});
+
+const List<_PortalStatSpec> _portalStatSpecs = [
+  (key: 'articles', label: 'Berita', icon: Icons.newspaper_rounded),
+  (key: 'categories', label: 'Kategori', icon: Icons.category_outlined),
+  (key: 'members', label: 'Member', icon: Icons.people_outline_rounded),
+  (key: 'comments', label: 'Komentar', icon: Icons.chat_bubble_outline_rounded),
+  (key: 'reactions', label: 'Reaksi', icon: Icons.thumb_up_alt_outlined),
+];
+
+class _PortalStatsGrid extends StatelessWidget {
+  final Map data;
+  final ValueChanged<String>? onTapMetric;
+
+  const _PortalStatsGrid({required this.data, this.onTapMetric});
+
+  @override
+  Widget build(BuildContext context) {
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final cols = constraints.maxWidth >= 640
+            ? 5
+            : constraints.maxWidth >= 420
+            ? 3
+            : 2;
+        const gap = AppSpacing.sm;
+        final itemWidth = (constraints.maxWidth - gap * (cols - 1)) / cols;
+
+        return Wrap(
+          spacing: gap,
+          runSpacing: gap,
+          children: _portalStatSpecs.map((spec) {
+            final onTap = onTapMetric == null
+                ? null
+                : () => onTapMetric!(spec.key);
+            return SizedBox(
+              width: itemWidth,
+              child: Container(
+                decoration: BoxDecoration(
+                  color: AppColors.surfaceCard,
+                  borderRadius: BorderRadius.circular(AppRadii.lg),
+                  boxShadow: softCardShadow,
+                ),
+                child: Material(
+                  color: Colors.transparent,
+                  borderRadius: BorderRadius.circular(AppRadii.lg),
+                  child: InkWell(
+                    borderRadius: BorderRadius.circular(AppRadii.lg),
+                    onTap: spec.key == 'reactions' ? null : onTap,
+                    child: Padding(
+                      padding: const EdgeInsets.all(AppSpacing.md),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Icon(spec.icon, size: 20, color: AppColors.accentSand),
+                          const SizedBox(height: AppSpacing.sm),
+                          Text(
+                            '${number(data[spec.key])}',
+                            style: AppText.brandLg.copyWith(fontSize: 24),
+                          ),
+                          const SizedBox(height: 2),
+                          Text(spec.label, style: AppText.labelSm),
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            );
+          }).toList(),
+        );
+      },
+    );
+  }
+}
+
 /// Ringkasan Portal Admin (endpoint GET stats).
 class Dashboard extends StatefulWidget {
   const Dashboard({super.key});
@@ -786,23 +976,7 @@ class _DashboardState extends State<Dashboard> {
         if (snapshot.hasError) {
           return LoadError(snapshot.error!, () => setState(reload));
         }
-        final data = snapshot.data!['data'] as Map;
-        const keys = [
-          'articles',
-          'categories',
-          'members',
-          'comments',
-          'reactions',
-        ];
-        const labels = ['Berita', 'Kategori', 'Member', 'Komentar', 'Reaksi'];
-        const icons = [
-          Icons.newspaper_rounded,
-          Icons.category_outlined,
-          Icons.people_outline_rounded,
-          Icons.chat_bubble_outline_rounded,
-          Icons.thumb_up_alt_outlined,
-        ];
-        final isWide = MediaQuery.sizeOf(context).width >= 600;
+        final data = (snapshot.data?['data'] as Map?) ?? const {};
 
         return ListView(
           padding: const EdgeInsets.only(bottom: AppSpacing.xxl),
@@ -865,38 +1039,7 @@ class _DashboardState extends State<Dashboard> {
                     ],
                   ),
                   const SizedBox(height: AppSpacing.sm),
-                  GridView.count(
-                    crossAxisCount: isWide ? 3 : 2,
-                    crossAxisSpacing: AppSpacing.md,
-                    mainAxisSpacing: AppSpacing.md,
-                    shrinkWrap: true,
-                    physics: const NeverScrollableScrollPhysics(),
-                    childAspectRatio: 1.3,
-                    children: List.generate(
-                      keys.length,
-                      (i) => Container(
-                        padding: const EdgeInsets.all(AppSpacing.lg),
-                        decoration: BoxDecoration(
-                          color: AppColors.surfaceCard,
-                          borderRadius: BorderRadius.circular(AppRadii.lg),
-                          boxShadow: softCardShadow,
-                        ),
-                        child: Column(
-                          mainAxisAlignment: MainAxisAlignment.center,
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Icon(icons[i], color: AppColors.accentSand),
-                            const SizedBox(height: AppSpacing.sm),
-                            Text(
-                              '${data[keys[i]]}',
-                              style: AppText.brandLg.copyWith(fontSize: 26),
-                            ),
-                            Text(labels[i], style: AppText.labelSm),
-                          ],
-                        ),
-                      ),
-                    ),
-                  ),
+                  _PortalStatsGrid(data: data),
                 ],
               ),
             ),

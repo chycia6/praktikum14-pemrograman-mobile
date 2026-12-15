@@ -335,7 +335,7 @@ class _BasicDetailState extends State<BasicDetail> {
 }
 
 /// Shell halaman detail berita sesuai detail_berita_newshub/code.html (hero image + rounded-t-sheet 28px).
-class ArticleDetailShell extends StatelessWidget {
+class ArticleDetailShell extends StatefulWidget {
   final Json article;
   final List<Widget> extraSections;
 
@@ -346,68 +346,160 @@ class ArticleDetailShell extends StatelessWidget {
   });
 
   @override
+  State<ArticleDetailShell> createState() => _ArticleDetailShellState();
+}
+
+class _ArticleDetailShellState extends State<ArticleDetailShell> {
+  static const double _minFontSize = 14;
+  static const double _maxFontSize = 24;
+  static const double _fontStep = 2;
+
+  final ScrollController _scrollController = ScrollController();
+  double _progress = 0;
+  double _fontSize = 16;
+
+  @override
+  void initState() {
+    super.initState();
+    _scrollController.addListener(_updateScrollProgress);
+  }
+
+  @override
+  void dispose() {
+    _scrollController.removeListener(_updateScrollProgress);
+    _scrollController.dispose();
+    super.dispose();
+  }
+
+  void _updateScrollProgress() {
+    if (!_scrollController.hasClients) return;
+    final pos = _scrollController.position;
+    final max = pos.maxScrollExtent;
+    final next = max <= 0 ? 0.0 : (pos.pixels / max).clamp(0.0, 1.0);
+    if ((next - _progress).abs() >= 0.005 || (next == 0 && _progress != 0)) {
+      setState(() => _progress = next);
+    }
+  }
+
+  void _changeFontSize(double delta) {
+    final next = (_fontSize + delta).clamp(_minFontSize, _maxFontSize);
+    if (next == _fontSize) return;
+    setState(() => _fontSize = next);
+    WidgetsBinding.instance.addPostFrameCallback((_) => _updateScrollProgress());
+  }
+
+  @override
   Widget build(BuildContext context) {
     final isWide = MediaQuery.sizeOf(context).width >= 768;
     final heroHeight = isWide ? 340.0 : 270.0;
     final horizontal = ResponsiveContainer.horizontalMargin(context);
 
-    return CustomScrollView(
-      slivers: [
-        SliverToBoxAdapter(
-          child: Stack(
-            children: [
-              NewsImage(
-                str(article['image_url']),
-                height: heroHeight,
-                radius: 0,
-              ),
-              Positioned.fill(
-                child: DecoratedBox(
-                  decoration: BoxDecoration(
-                    gradient: LinearGradient(
-                      begin: Alignment.topCenter,
-                      end: Alignment.bottomCenter,
-                      colors: [
-                        Colors.black.withValues(alpha: 0.28),
-                        Colors.transparent,
-                      ],
+    return Stack(
+      children: [
+        NotificationListener<ScrollMetricsNotification>(
+          onNotification: (_) {
+            WidgetsBinding.instance.addPostFrameCallback(
+              (_) => _updateScrollProgress(),
+            );
+            return false;
+          },
+          child: CustomScrollView(
+            controller: _scrollController,
+            slivers: [
+              SliverToBoxAdapter(
+                child: Stack(
+                  children: [
+                    NewsImage(
+                      str(widget.article['image_url']),
+                      height: heroHeight,
+                      radius: 0,
                     ),
-                  ),
-                ),
-              ),
-              SafeArea(
-                child: Padding(
-                  padding: EdgeInsets.all(horizontal),
-                  child: Material(
-                    color: AppColors.surfaceCard,
-                    borderRadius: BorderRadius.circular(999),
-                    elevation: 2,
-                    shadowColor: AppColors.cardShadow,
-                    child: InkWell(
-                      borderRadius: BorderRadius.circular(999),
-                      onTap: () => Navigator.pop(context),
-                      child: Padding(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: AppSpacing.lg,
-                          vertical: AppSpacing.sm,
+                    Positioned.fill(
+                      child: DecoratedBox(
+                        decoration: BoxDecoration(
+                          gradient: LinearGradient(
+                            begin: Alignment.topCenter,
+                            end: Alignment.bottomCenter,
+                            colors: [
+                              Colors.black.withValues(alpha: 0.28),
+                              Colors.transparent,
+                            ],
+                          ),
                         ),
-                        child: Row(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            const Icon(
-                              Icons.arrow_back_rounded,
-                              size: 18,
-                              color: AppColors.brandInk,
-                            ),
-                            const SizedBox(width: AppSpacing.xs),
-                            Text(
-                              'Kembali',
-                              style: AppText.labelLg.copyWith(
-                                color: AppColors.brandInk,
+                      ),
+                    ),
+                    SafeArea(
+                      child: Padding(
+                        padding: EdgeInsets.all(horizontal),
+                        child: Material(
+                          color: AppColors.surfaceCard,
+                          borderRadius: BorderRadius.circular(999),
+                          elevation: 2,
+                          shadowColor: AppColors.cardShadow,
+                          child: InkWell(
+                            borderRadius: BorderRadius.circular(999),
+                            onTap: () => Navigator.pop(context),
+                            child: Padding(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: AppSpacing.lg,
+                                vertical: AppSpacing.sm,
+                              ),
+                              child: Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  const Icon(
+                                    Icons.arrow_back_rounded,
+                                    size: 18,
+                                    color: AppColors.brandInk,
+                                  ),
+                                  const SizedBox(width: AppSpacing.xs),
+                                  Text(
+                                    'Kembali',
+                                    style: AppText.labelLg.copyWith(
+                                      color: AppColors.brandInk,
+                                    ),
+                                  ),
+                                ],
                               ),
                             ),
-                          ],
+                          ),
                         ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              SliverToBoxAdapter(
+                child: Transform.translate(
+                  offset: const Offset(0, -24),
+                  child: Container(
+                    decoration: const BoxDecoration(
+                      color: AppColors.bgPrimary,
+                      borderRadius: BorderRadius.vertical(
+                        top: Radius.circular(AppRadii.sheet),
+                      ),
+                    ),
+                    child: ResponsiveContainer(
+                      maxWidth: 720,
+                      padding: EdgeInsets.fromLTRB(
+                        horizontal,
+                        AppSpacing.xxl,
+                        horizontal,
+                        AppSpacing.xxl,
+                      ),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          ArticleBody(
+                            widget.article,
+                            fontSize: _fontSize,
+                            canDecreaseFont: _fontSize > _minFontSize,
+                            canIncreaseFont: _fontSize < _maxFontSize,
+                            onDecreaseFont: () => _changeFontSize(-_fontStep),
+                            onIncreaseFont: () => _changeFontSize(_fontStep),
+                          ),
+                          ...widget.extraSections,
+                        ],
                       ),
                     ),
                   ),
@@ -416,32 +508,57 @@ class ArticleDetailShell extends StatelessWidget {
             ],
           ),
         ),
-        SliverToBoxAdapter(
-          child: Transform.translate(
-            offset: const Offset(0, -24),
-            child: Container(
-              decoration: const BoxDecoration(
-                color: AppColors.bgPrimary,
-                borderRadius: BorderRadius.vertical(
-                  top: Radius.circular(AppRadii.sheet),
+        // Reading Progress Bar di paling atas layar
+        Positioned(
+          top: 0,
+          left: 0,
+          right: 0,
+          child: IgnorePointer(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.end,
+              children: [
+                LinearProgressIndicator(
+                  value: _progress,
+                  minHeight: 4,
+                  backgroundColor: AppColors.surfaceMuted.withValues(
+                    alpha: 0.75,
+                  ),
+                  valueColor: const AlwaysStoppedAnimation<Color>(
+                    AppColors.accentSand,
+                  ),
                 ),
-              ),
-              child: ResponsiveContainer(
-                maxWidth: 720,
-                padding: EdgeInsets.fromLTRB(
-                  horizontal,
-                  AppSpacing.xxl,
-                  horizontal,
-                  AppSpacing.xxl,
+                AnimatedOpacity(
+                  opacity: _progress > 0.02 ? 1 : 0,
+                  duration: const Duration(milliseconds: 180),
+                  child: SafeArea(
+                    bottom: false,
+                    child: Padding(
+                      padding: EdgeInsets.only(
+                        top: AppSpacing.sm,
+                        right: horizontal,
+                      ),
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: AppSpacing.sm + 2,
+                          vertical: AppSpacing.xs,
+                        ),
+                        decoration: BoxDecoration(
+                          color: AppColors.brandInk.withValues(alpha: 0.88),
+                          borderRadius: BorderRadius.circular(999),
+                          boxShadow: softCardShadow,
+                        ),
+                        child: Text(
+                          '${(_progress * 100).round()}%',
+                          style: AppText.labelSm.copyWith(
+                            color: Colors.white,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
                 ),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    ArticleBody(article),
-                    ...extraSections,
-                  ],
-                ),
-              ),
+              ],
             ),
           ),
         ),
@@ -452,13 +569,28 @@ class ArticleDetailShell extends StatelessWidget {
 
 class ArticleBody extends StatelessWidget {
   final Json a;
-  const ArticleBody(this.a, {super.key});
+  final double fontSize;
+  final VoidCallback? onDecreaseFont;
+  final VoidCallback? onIncreaseFont;
+  final bool canDecreaseFont;
+  final bool canIncreaseFont;
+
+  const ArticleBody(
+    this.a, {
+    super.key,
+    this.fontSize = 16,
+    this.onDecreaseFont,
+    this.onIncreaseFont,
+    this.canDecreaseFont = true,
+    this.canIncreaseFont = true,
+  });
 
   @override
   Widget build(BuildContext context) {
     final author = str(a['author']);
     final dateText = formatArticleDate(str(a['created_at']));
     final readTime = estimateReadMinutes(str(a['content']));
+    final bodyStyle = AppText.bodyLg.copyWith(fontSize: fontSize);
     final paragraphs = str(a['content'])
         .split(RegExp(r'\n\s*\n'))
         .map((p) => p.trim())
@@ -473,6 +605,7 @@ class ArticleBody extends StatelessWidget {
         Text(str(a['title']), style: AppText.headlineLg),
         const SizedBox(height: AppSpacing.md),
         Row(
+          crossAxisAlignment: CrossAxisAlignment.center,
           children: [
             InitialsAvatar(name: author, size: 36),
             const SizedBox(width: AppSpacing.md),
@@ -488,19 +621,126 @@ class ArticleBody extends StatelessWidget {
                 ],
               ),
             ),
+            if (onDecreaseFont != null || onIncreaseFont != null) ...[
+              const SizedBox(width: AppSpacing.sm),
+              _FontSizeControl(
+                fontSize: fontSize,
+                canDecrease: canDecreaseFont,
+                canIncrease: canIncreaseFont,
+                onDecrease: onDecreaseFont,
+                onIncrease: onIncreaseFont,
+              ),
+            ],
           ],
         ),
         const SizedBox(height: AppSpacing.xl),
         if (paragraphs.isEmpty)
-          Text(str(a['content']), style: AppText.bodyLg)
+          Text(str(a['content']), style: bodyStyle)
         else
           ...paragraphs.map(
             (p) => Padding(
               padding: const EdgeInsets.only(bottom: AppSpacing.lg),
-              child: Text(p, style: AppText.bodyLg),
+              child: Text(p, style: bodyStyle),
             ),
           ),
       ],
+    );
+  }
+}
+
+class _FontSizeControl extends StatelessWidget {
+  final double fontSize;
+  final bool canDecrease;
+  final bool canIncrease;
+  final VoidCallback? onDecrease;
+  final VoidCallback? onIncrease;
+
+  const _FontSizeControl({
+    required this.fontSize,
+    required this.canDecrease,
+    required this.canIncrease,
+    this.onDecrease,
+    this.onIncrease,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      decoration: BoxDecoration(
+        color: AppColors.surfaceCard,
+        borderRadius: BorderRadius.circular(999),
+        border: Border.all(color: AppColors.surfaceMuted),
+        boxShadow: softCardShadow,
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          _FontStepButton(
+            label: 'A-',
+            tooltip: 'Perkecil teks',
+            enabled: canDecrease,
+            onTap: canDecrease ? onDecrease : null,
+          ),
+          Container(width: 1, height: 18, color: AppColors.surfaceMuted),
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: AppSpacing.sm),
+            child: Text(
+              '${fontSize.round()}',
+              style: AppText.labelSm.copyWith(
+                color: AppColors.textPrimary,
+                fontWeight: FontWeight.w600,
+              ),
+            ),
+          ),
+          Container(width: 1, height: 18, color: AppColors.surfaceMuted),
+          _FontStepButton(
+            label: 'A+',
+            tooltip: 'Perbesar teks',
+            enabled: canIncrease,
+            onTap: canIncrease ? onIncrease : null,
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _FontStepButton extends StatelessWidget {
+  final String label;
+  final String tooltip;
+  final bool enabled;
+  final VoidCallback? onTap;
+
+  const _FontStepButton({
+    required this.label,
+    required this.tooltip,
+    required this.enabled,
+    this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Tooltip(
+      message: tooltip,
+      child: Material(
+        color: Colors.transparent,
+        borderRadius: BorderRadius.circular(999),
+        child: InkWell(
+          borderRadius: BorderRadius.circular(999),
+          onTap: onTap,
+          child: Container(
+            constraints: const BoxConstraints(minWidth: 34, minHeight: 32),
+            alignment: Alignment.center,
+            padding: const EdgeInsets.symmetric(horizontal: AppSpacing.xs),
+            child: Text(
+              label,
+              style: AppText.labelMd.copyWith(
+                color: enabled ? AppColors.brandInk : AppColors.textSecondary,
+              ),
+            ),
+          ),
+        ),
+      ),
     );
   }
 }
