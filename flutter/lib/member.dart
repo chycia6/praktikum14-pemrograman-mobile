@@ -101,10 +101,11 @@ class _InteractiveDetailState extends State<InteractiveDetail> {
       body: FutureBuilder<List<dynamic>>(
         future: future,
         builder: (context, snapshot) {
-          if (snapshot.connectionState != ConnectionState.done) {
+          if (!snapshot.hasData &&
+              snapshot.connectionState != ConnectionState.done) {
             return const LoadingStateView();
           }
-          if (snapshot.hasError) {
+          if (!snapshot.hasData && snapshot.hasError) {
             return LoadError(snapshot.error!, () => setState(reload));
           }
 
@@ -304,6 +305,14 @@ class _InteractiveDetailState extends State<InteractiveDetail> {
                     padding: const EdgeInsets.only(bottom: AppSpacing.sm),
                     child: CommentCard(
                       comment: m,
+                      onLike: busy
+                          ? null
+                          : () => action(
+                              'PUT',
+                              'comment_likes',
+                              id: number(m['id']),
+                              body: {'liked': m['liked'] != true},
+                            ),
                       trailing:
                           api.member &&
                               number(m['user_id']) == number(api.user?['id'])
