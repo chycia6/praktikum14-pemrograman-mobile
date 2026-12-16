@@ -35,11 +35,30 @@ if ($action === 'comments') {
     if ($method === 'POST') {
         $u = requireRole($db, 'member');
         article($db, $id);
-        $text = field(input(), 'comment');
+        $b = input();
+        $text = field($b, 'comment');
         if (mb_strlen($text) < 1 || mb_strlen($text) > 1000)
             reply(422, ['message' => 'Komentar 1–1000 karakter']);
-        query($db, 'INSERT INTO comments(user_id,article_id,comment) VALUES(?,?,?)', [$u['id'], $id, $text]);
-        reply(201, ['message' => 'Komentar dikirim']);
+
+        $parentId = isset($b['parent_id']) ? (int) $b['parent_id'] : null;
+        try {
+            if ($parentId !== null && $parentId > 0) {
+                $parent = query($db, 'SELECT id, parent_id FROM comments WHERE id=? AND article_id=?', [$parentId, $id])->fetch();
+                if (!$parent)
+                    reply(404, ['message' => 'Komentar yang dibalas tidak ditemukan']);
+                $parentId = $parent['parent_id'] ? (int) $parent['parent_id'] : (int) $parent['id'];
+            } else {
+                $parentId = null;
+            }
+            query($db, 'INSERT INTO comments(user_id,article_id,parent_id,comment) VALUES(?,?,?,?)', [$u['id'], $id, $parentId, $text]);
+        } catch (PDOException $e) {
+            if (($e->errorInfo[1] ?? 0) != 1054)
+                throw $e;
+            if ($parentId !== null && $parentId > 0)
+                reply(500, ['message' => 'Kolom parent_id belum dibuat pada tabel comments.']);
+            query($db, 'INSERT INTO comments(user_id,article_id,comment) VALUES(?,?,?)', [$u['id'], $id, $text]);
+        }
+        reply(201, ['message' => $parentId ? 'Balasan dikirim' : 'Komentar dikirim']);
     }
     if ($method === 'DELETE') {
         // ID di sini adalah ID komentar, bukan ID artikel.

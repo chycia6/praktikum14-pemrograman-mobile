@@ -304,6 +304,9 @@ class _BasicDetailState extends State<BasicDetail> {
           }
           final a = snapshot.data![0] as Json;
           final comments = snapshot.data![1] as List<Json>;
+          final parentComments = comments
+              .where((m) => m['parent_id'] == null)
+              .toList();
           return ArticleDetailShell(
             article: a,
             extraSections: [
@@ -320,12 +323,46 @@ class _BasicDetailState extends State<BasicDetail> {
                   subtitle: 'Diskusi untuk artikel ini masih kosong.',
                 )
               else
-                ...comments.map(
-                  (m) => Padding(
-                    padding: const EdgeInsets.only(bottom: AppSpacing.sm),
-                    child: CommentCard(comment: m),
-                  ),
-                ),
+                ...parentComments.expand((m) {
+                  final replies = comments
+                      .where((r) => number(r['parent_id']) == number(m['id']))
+                      .toList()
+                      .reversed;
+                  return [
+                    Padding(
+                      padding: const EdgeInsets.only(bottom: AppSpacing.sm),
+                      child: CommentCard(comment: m),
+                    ),
+                    if (replies.isNotEmpty)
+                      Container(
+                        margin: const EdgeInsets.only(
+                          left: AppSpacing.md,
+                          bottom: AppSpacing.sm,
+                        ),
+                        padding: const EdgeInsets.only(left: AppSpacing.md),
+                        decoration: const BoxDecoration(
+                          border: Border(
+                            left: BorderSide(
+                              color: AppColors.accentSandSoft,
+                              width: 2,
+                            ),
+                          ),
+                        ),
+                        child: Column(
+                          children: replies
+                              .map(
+                                (r) => Padding(
+                                  padding: const EdgeInsets.only(
+                                    bottom: AppSpacing.sm,
+                                  ),
+                                  child: CommentCard(comment: r),
+                                ),
+                              )
+                              .toList(),
+                        ),
+                      ),
+                  ];
+                }),
             ],
           );
         },
@@ -750,13 +787,37 @@ class CommentCard extends StatelessWidget {
   final Json comment;
   final Widget? trailing;
   final VoidCallback? onLike;
+  final VoidCallback? onReply;
 
   const CommentCard({
     super.key,
     required this.comment,
     this.trailing,
     this.onLike,
+    this.onReply,
   });
+
+  Widget _buildCommentText(String raw) {
+    if (raw.startsWith('@')) {
+      final sep = raw.indexOf(': ');
+      if (sep > 1 && sep <= 60) {
+        final mention = raw.substring(0, sep);
+        final message = raw.substring(sep + 2);
+        return Text.rich(
+          TextSpan(
+            children: [
+              TextSpan(
+                text: '$mention ',
+                style: AppText.labelLg.copyWith(color: AppColors.brandInk),
+              ),
+              TextSpan(text: message, style: AppText.bodyMd),
+            ],
+          ),
+        );
+      }
+    }
+    return Text(raw, style: AppText.bodyMd);
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -792,40 +853,86 @@ class CommentCard extends StatelessWidget {
             ],
           ),
           const SizedBox(height: AppSpacing.xs),
-          Text(str(comment['comment']), style: AppText.bodyMd),
-          if (onLike != null || likes > 0) ...[
+          _buildCommentText(str(comment['comment'])),
+          if (onLike != null || likes > 0 || onReply != null) ...[
             const SizedBox(height: AppSpacing.sm),
-            Material(
-              color: liked ? AppColors.brandInk : AppColors.surfaceMuted,
-              borderRadius: BorderRadius.circular(999),
-              child: InkWell(
-                borderRadius: BorderRadius.circular(999),
-                onTap: onLike,
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: AppSpacing.md,
-                    vertical: AppSpacing.xs + 2,
-                  ),
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Icon(
-                        liked ? Icons.thumb_up : Icons.thumb_up_alt_outlined,
-                        size: 14,
-                        color: liked ? Colors.white : AppColors.textPrimary,
-                      ),
-                      const SizedBox(width: AppSpacing.xs + 2),
-                      Text(
-                        'Like ($likes)',
-                        style: AppText.labelSm.copyWith(
-                          color: liked ? Colors.white : AppColors.textPrimary,
-                          fontWeight: FontWeight.w600,
+            Wrap(
+              spacing: AppSpacing.sm,
+              runSpacing: AppSpacing.xs,
+              children: [
+                if (onLike != null || likes > 0)
+                  Material(
+                    color: liked ? AppColors.brandInk : AppColors.surfaceMuted,
+                    borderRadius: BorderRadius.circular(999),
+                    child: InkWell(
+                      borderRadius: BorderRadius.circular(999),
+                      onTap: onLike,
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: AppSpacing.md,
+                          vertical: AppSpacing.xs + 2,
+                        ),
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Icon(
+                              liked
+                                  ? Icons.thumb_up
+                                  : Icons.thumb_up_alt_outlined,
+                              size: 14,
+                              color: liked
+                                  ? Colors.white
+                                  : AppColors.textPrimary,
+                            ),
+                            const SizedBox(width: AppSpacing.xs + 2),
+                            Text(
+                              'Like ($likes)',
+                              style: AppText.labelSm.copyWith(
+                                color: liked
+                                    ? Colors.white
+                                    : AppColors.textPrimary,
+                                fontWeight: FontWeight.w600,
+                              ),
+                            ),
+                          ],
                         ),
                       ),
-                    ],
+                    ),
                   ),
-                ),
-              ),
+                if (onReply != null)
+                  Material(
+                    color: AppColors.surfaceMuted,
+                    borderRadius: BorderRadius.circular(999),
+                    child: InkWell(
+                      borderRadius: BorderRadius.circular(999),
+                      onTap: onReply,
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: AppSpacing.md,
+                          vertical: AppSpacing.xs + 2,
+                        ),
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            const Icon(
+                              Icons.reply_rounded,
+                              size: 14,
+                              color: AppColors.textPrimary,
+                            ),
+                            const SizedBox(width: AppSpacing.xs + 2),
+                            Text(
+                              'Balas',
+                              style: AppText.labelSm.copyWith(
+                                color: AppColors.textPrimary,
+                                fontWeight: FontWeight.w600,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ),
+              ],
             ),
           ],
         ],

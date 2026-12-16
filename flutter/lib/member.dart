@@ -94,6 +94,112 @@ class _InteractiveDetailState extends State<InteractiveDetail> {
     }
   }
 
+  Future<void> _replyComment(Json target, {bool isReply = false}) async {
+    final targetName = str(target['name']);
+    final ctrl = TextEditingController();
+    final text = await showDialog<String>(
+      context: context,
+      builder: (d) => AlertDialog(
+        title: Text('Balas $targetName'),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Container(
+              padding: const EdgeInsets.all(AppSpacing.sm),
+              decoration: BoxDecoration(
+                color: AppColors.bgPrimary,
+                borderRadius: BorderRadius.circular(AppRadii.sm),
+              ),
+              child: Text(
+                str(target['comment']),
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
+                style: AppText.labelSm,
+              ),
+            ),
+            const SizedBox(height: AppSpacing.md),
+            TextField(
+              controller: ctrl,
+              autofocus: true,
+              maxLength: 900,
+              minLines: 2,
+              maxLines: 4,
+              decoration: InputDecoration(
+                hintText: 'Tulis balasan untuk $targetName...',
+              ),
+            ),
+          ],
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(d),
+            child: const Text('Batal'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(d, ctrl.text.trim()),
+            child: const Text('Kirim'),
+          ),
+        ],
+      ),
+    );
+    ctrl.dispose();
+    if (text == null || text.isEmpty || !mounted) return;
+    final replyText = isReply ? '@$targetName: $text' : text;
+    await action(
+      'POST',
+      'comments',
+      body: {
+        'comment': replyText,
+        'parent_id': number(target['id']),
+      },
+      successMessage: 'Balasan terkirim.',
+    );
+  }
+
+  VoidCallback? _likeAction(Json m) => busy
+      ? null
+      : () => action(
+          'PUT',
+          'comment_likes',
+          id: number(m['id']),
+          body: {'liked': m['liked'] != true},
+        );
+
+  Widget? _deleteButton(Json m) {
+    if (!api.member || number(m['user_id']) != number(api.user?['id'])) {
+      return null;
+    }
+    return IconButton(
+      tooltip: 'Hapus komentar',
+      visualDensity: VisualDensity.compact,
+      padding: EdgeInsets.zero,
+      constraints: const BoxConstraints(minWidth: 32, minHeight: 32),
+      icon: const Icon(
+        Icons.delete_outline_rounded,
+        size: 18,
+        color: AppColors.statusError,
+      ),
+      onPressed: busy
+          ? null
+          : () async {
+              if (await confirm(
+                    context,
+                    'Hapus komentar?',
+                    'Komentar Anda akan dihapus.',
+                  ) &&
+                  mounted) {
+                await action(
+                  'DELETE',
+                  'comments',
+                  id: number(m['id']),
+                  successMessage: 'Komentar dihapus.',
+                );
+              }
+            },
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -111,6 +217,9 @@ class _InteractiveDetailState extends State<InteractiveDetail> {
 
           final a = snapshot.data![0] as Json;
           final comments = snapshot.data![1] as List<Json>;
+          final parentComments = comments
+              .where((m) => m['parent_id'] == null)
+              .toList();
           final reaction = str(a['my_reaction']);
           final saved = a['bookmarked'] == true;
 
@@ -300,57 +409,61 @@ class _InteractiveDetailState extends State<InteractiveDetail> {
                       'Jadilah yang pertama berbagi pandangan di diskusi ini.',
                 )
               else
-                ...comments.map(
-                  (m) => Padding(
-                    padding: const EdgeInsets.only(bottom: AppSpacing.sm),
-                    child: CommentCard(
-                      comment: m,
-                      onLike: busy
-                          ? null
-                          : () => action(
-                              'PUT',
-                              'comment_likes',
-                              id: number(m['id']),
-                              body: {'liked': m['liked'] != true},
-                            ),
-                      trailing:
-                          api.member &&
-                              number(m['user_id']) == number(api.user?['id'])
-                          ? IconButton(
-                              tooltip: 'Hapus komentar',
-                              visualDensity: VisualDensity.compact,
-                              padding: EdgeInsets.zero,
-                              constraints: const BoxConstraints(
-                                minWidth: 32,
-                                minHeight: 32,
-                              ),
-                              icon: const Icon(
-                                Icons.delete_outline_rounded,
-                                size: 18,
-                                color: AppColors.statusError,
-                              ),
-                              onPressed: busy
-                                  ? null
-                                  : () async {
-                                      if (await confirm(
-                                            context,
-                                            'Hapus komentar?',
-                                            'Komentar Anda akan dihapus.',
-                                          ) &&
-                                          mounted) {
-                                        await action(
-                                          'DELETE',
-                                          'comments',
-                                          id: number(m['id']),
-                                          successMessage: 'Komentar dihapus.',
-                                        );
-                                      }
-                                    },
-                            )
-                          : null,
+                ...parentComments.expand((m) {
+                  final replies = comments
+                      .where((r) => number(r['parent_id']) == number(m['id']))
+                      .toList()
+                      .reversed;
+
+                  return [
+                    Padding(
+                      padding: const EdgeInsets.only(bottom: AppSpacing.sm),
+                      child: CommentCard(
+                        comment: m,
+                        onLike: _likeAction(m),
+                        onReply: api.member && !busy
+                            ? () => _replyComment(m)
+                            : null,
+                        trailing: _deleteButton(m),
+                      ),
                     ),
-                  ),
-                ),
+                    if (replies.isNotEmpty)
+                      Container(
+                        margin: const EdgeInsets.only(
+                          left: AppSpacing.md,
+                          bottom: AppSpacing.sm,
+                        ),
+                        padding: const EdgeInsets.only(left: AppSpacing.md),
+                        decoration: const BoxDecoration(
+                          border: Border(
+                            left: BorderSide(
+                              color: AppColors.accentSandSoft,
+                              width: 2,
+                            ),
+                          ),
+                        ),
+                        child: Column(
+                          children: replies
+                              .map(
+                                (r) => Padding(
+                                  padding: const EdgeInsets.only(
+                                    bottom: AppSpacing.sm,
+                                  ),
+                                  child: CommentCard(
+                                    comment: r,
+                                    onLike: _likeAction(r),
+                                    onReply: api.member && !busy
+                                        ? () => _replyComment(r, isReply: true)
+                                        : null,
+                                    trailing: _deleteButton(r),
+                                  ),
+                                ),
+                              )
+                              .toList(),
+                        ),
+                      ),
+                  ];
+                }),
             ],
           );
         },
