@@ -42,7 +42,7 @@ void main() {
     await verifyViewport(const Size(1280, 800));
   });
 
-  testWidgets('AuthPage switches between Masuk and Buat akun baru', (
+  testWidgets('AuthPage validates repassword on login and switches to register', (
     WidgetTester tester,
   ) async {
     await tester.pumpWidget(
@@ -50,11 +50,26 @@ void main() {
     );
 
     expect(find.text('Selamat datang di NewsHub.'), findsOneWidget);
+    expect(find.text('Konfirmasi repassword'), findsOneWidget);
+
+    final loginFields = find.byType(TextFormField);
+    await tester.enterText(loginFields.at(0), 'admin@example.com');
+    await tester.enterText(loginFields.at(1), 'Admin12345');
+    await tester.enterText(loginFields.at(2), 'AdminSalah');
+
+    await tester.ensureVisible(find.text('Masuk'));
+    await tester.tap(find.text('Masuk'));
+    await tester.pump();
+
+    expect(find.text('Konfirmasi repassword tidak cocok'), findsOneWidget);
+
+    await tester.ensureVisible(find.text('Daftar'));
     await tester.tap(find.text('Daftar'));
     await tester.pump();
 
     expect(find.text('Buat akun baru'), findsOneWidget);
     expect(find.text('Nama lengkap'), findsOneWidget);
+    expect(find.text('Konfirmasi repassword'), findsOneWidget);
     expect(find.text('Daftar sekarang'), findsOneWidget);
   });
 
