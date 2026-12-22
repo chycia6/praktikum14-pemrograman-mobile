@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'api.dart';
+import 'slideshow.dart';
 import 'ui.dart';
 
 typedef OpenArticle = Future<void> Function(BuildContext context, int id);
@@ -66,16 +67,31 @@ class _ReaderPageState extends State<ReaderPage> {
   }
 
   List<Widget> _buildHomeArticles(List<Json> rows) {
+    Widget buildSlideshow() => NewsSlideshow(
+      onSlideTap: rows.isEmpty
+          ? null
+          : (slide) {
+              final matchIndex = rows.indexWhere(
+                (a) =>
+                    str(a['category']).toLowerCase() ==
+                    slide.category.toLowerCase(),
+              );
+              open(matchIndex == -1 ? rows.first : rows[matchIndex]);
+            },
+    );
+
     final topIndex = rows.indexWhere(isTopStoryArticle);
     if (topIndex == -1) {
-      return rows
-          .map(
-            (a) => Padding(
-              padding: const EdgeInsets.only(bottom: AppSpacing.md),
-              child: NewsCard(a, () => open(a)),
-            ),
-          )
-          .toList();
+      return [
+        buildSlideshow(),
+        const SizedBox(height: AppSpacing.xl),
+        ...rows.map(
+          (a) => Padding(
+            padding: const EdgeInsets.only(bottom: AppSpacing.md),
+            child: NewsCard(a, () => open(a)),
+          ),
+        ),
+      ];
     }
 
     final topStory = rows[topIndex];
@@ -85,6 +101,8 @@ class _ReaderPageState extends State<ReaderPage> {
     ];
 
     return [
+      buildSlideshow(),
+      const SizedBox(height: AppSpacing.xl),
       TopStoryCard(article: topStory, onTap: () => open(topStory)),
       if (others.isNotEmpty) ...[
         const SizedBox(height: AppSpacing.xl),
