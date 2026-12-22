@@ -143,15 +143,17 @@ class _InteractiveDetailState extends State<InteractiveDetail> {
         ],
       ),
     );
-    ctrl.dispose();
-    if (text == null || text.isEmpty || !mounted) return;
+    WidgetsBinding.instance.addPostFrameCallback((_) => ctrl.dispose());
+    final targetId = number(target['id']);
+    if (text == null || text.isEmpty || targetId <= 0 || !mounted) return;
+    final rootParentId = commentParentId(target) ?? targetId;
     final replyText = isReply ? '@$targetName: $text' : text;
     await action(
       'POST',
       'comments',
       body: {
         'comment': replyText,
-        'parent_id': number(target['id']),
+        'parent_id': rootParentId,
       },
       successMessage: 'Balasan terkirim.',
     );
@@ -217,9 +219,6 @@ class _InteractiveDetailState extends State<InteractiveDetail> {
 
           final a = snapshot.data![0] as Json;
           final comments = snapshot.data![1] as List<Json>;
-          final parentComments = comments
-              .where((m) => m['parent_id'] == null)
-              .toList();
           final reaction = str(a['my_reaction']);
           final saved = a['bookmarked'] == true;
 
@@ -409,61 +408,15 @@ class _InteractiveDetailState extends State<InteractiveDetail> {
                       'Jadilah yang pertama berbagi pandangan di diskusi ini.',
                 )
               else
-                ...parentComments.expand((m) {
-                  final replies = comments
-                      .where((r) => number(r['parent_id']) == number(m['id']))
-                      .toList()
-                      .reversed;
-
-                  return [
-                    Padding(
-                      padding: const EdgeInsets.only(bottom: AppSpacing.sm),
-                      child: CommentCard(
-                        comment: m,
-                        onLike: _likeAction(m),
-                        onReply: api.member && !busy
-                            ? () => _replyComment(m)
-                            : null,
-                        trailing: _deleteButton(m),
-                      ),
-                    ),
-                    if (replies.isNotEmpty)
-                      Container(
-                        margin: const EdgeInsets.only(
-                          left: AppSpacing.md,
-                          bottom: AppSpacing.sm,
-                        ),
-                        padding: const EdgeInsets.only(left: AppSpacing.md),
-                        decoration: const BoxDecoration(
-                          border: Border(
-                            left: BorderSide(
-                              color: AppColors.accentSandSoft,
-                              width: 2,
-                            ),
-                          ),
-                        ),
-                        child: Column(
-                          children: replies
-                              .map(
-                                (r) => Padding(
-                                  padding: const EdgeInsets.only(
-                                    bottom: AppSpacing.sm,
-                                  ),
-                                  child: CommentCard(
-                                    comment: r,
-                                    onLike: _likeAction(r),
-                                    onReply: api.member && !busy
-                                        ? () => _replyComment(r, isReply: true)
-                                        : null,
-                                    trailing: _deleteButton(r),
-                                  ),
-                                ),
-                              )
-                              .toList(),
-                        ),
-                      ),
-                  ];
-                }),
+                CommentThreadList(
+                  comments: comments,
+                  onLike: _likeAction,
+                  onReply: api.member && !busy
+                      ? (c, isReply) =>
+                            () => _replyComment(c, isReply: isReply)
+                      : null,
+                  trailingBuilder: _deleteButton,
+                ),
             ],
           );
         },

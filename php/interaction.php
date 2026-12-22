@@ -14,22 +14,19 @@ if ($action === 'comments') {
                  WHERE article_id=? ORDER BY m.id DESC',
                 [$uid, $id]
             )->fetchAll();
-            foreach ($rows as &$row) {
-                $row['likes'] = (int) $row['likes'];
-                $row['liked'] = (bool) $row['liked'];
-            }
-            unset($row);
         } catch (PDOException $e) {
             if (($e->errorInfo[1] ?? 0) != 1146)
                 throw $e;
             // Fallback bila tabel comment_likes belum dibuat di database lokal.
             $rows = query($db, 'SELECT m.*, u.name FROM comments m JOIN users u ON m.user_id=u.id WHERE article_id=? ORDER BY m.id DESC', [$id])->fetchAll();
-            foreach ($rows as &$row) {
-                $row['likes'] = 0;
-                $row['liked'] = false;
-            }
-            unset($row);
         }
+        foreach ($rows as &$row) {
+            $pid = isset($row['parent_id']) ? (int) $row['parent_id'] : 0;
+            $row['parent_id'] = $pid > 0 ? $pid : null;
+            $row['likes'] = (int) ($row['likes'] ?? 0);
+            $row['liked'] = (bool) ($row['liked'] ?? false);
+        }
+        unset($row);
         reply(200, ['data' => $rows]);
     }
     if ($method === 'POST') {
@@ -40,25 +37,34 @@ if ($action === 'comments') {
         if (mb_strlen($text) < 1 || mb_strlen($text) > 1000)
             reply(422, ['message' => 'Komentar 1–1000 karakter']);
 
-        $parentId = isset($b['parent_id']) ? (int) $b['parent_id'] : null;
+        $rawParent = $b['parent_id'] ?? null;
+        $parentId = null;
+        if ($rawParent !== null && $rawParent !== '' && $rawParent !== 0 && $rawParent !== '0') {
+            $parsedParent = filter_var($rawParent, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
+            if ($parsedParent === false)
+                reply(422, ['message' => 'parent_id komentar tidak valid']);
+            $parentId = $parsedParent;
+        }
         try {
-            if ($parentId !== null && $parentId > 0) {
+            if ($parentId !== null) {
                 $parent = query($db, 'SELECT id, parent_id FROM comments WHERE id=? AND article_id=?', [$parentId, $id])->fetch();
                 if (!$parent)
                     reply(404, ['message' => 'Komentar yang dibalas tidak ditemukan']);
-                $parentId = $parent['parent_id'] ? (int) $parent['parent_id'] : (int) $parent['id'];
-            } else {
-                $parentId = null;
+                $parentPid = (int) ($parent['parent_id'] ?? 0);
+                $parentId = $parentPid > 0 ? $parentPid : (int) $parent['id'];
             }
             query($db, 'INSERT INTO comments(user_id,article_id,parent_id,comment) VALUES(?,?,?,?)', [$u['id'], $id, $parentId, $text]);
         } catch (PDOException $e) {
             if (($e->errorInfo[1] ?? 0) != 1054)
                 throw $e;
-            if ($parentId !== null && $parentId > 0)
+            if ($parentId !== null)
                 reply(500, ['message' => 'Kolom parent_id belum dibuat pada tabel comments.']);
             query($db, 'INSERT INTO comments(user_id,article_id,comment) VALUES(?,?,?)', [$u['id'], $id, $text]);
         }
-        reply(201, ['message' => $parentId ? 'Balasan dikirim' : 'Komentar dikirim']);
+        reply(201, [
+            'message' => $parentId !== null ? 'Balasan dikirim' : 'Komentar dikirim',
+            'parent_id' => $parentId,
+        ]);
     }
     if ($method === 'DELETE') {
         // ID di sini adalah ID komentar, bukan ID artikel.

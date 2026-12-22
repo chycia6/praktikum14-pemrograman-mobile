@@ -304,9 +304,6 @@ class _BasicDetailState extends State<BasicDetail> {
           }
           final a = snapshot.data![0] as Json;
           final comments = snapshot.data![1] as List<Json>;
-          final parentComments = comments
-              .where((m) => m['parent_id'] == null)
-              .toList();
           return ArticleDetailShell(
             article: a,
             extraSections: [
@@ -323,46 +320,7 @@ class _BasicDetailState extends State<BasicDetail> {
                   subtitle: 'Diskusi untuk artikel ini masih kosong.',
                 )
               else
-                ...parentComments.expand((m) {
-                  final replies = comments
-                      .where((r) => number(r['parent_id']) == number(m['id']))
-                      .toList()
-                      .reversed;
-                  return [
-                    Padding(
-                      padding: const EdgeInsets.only(bottom: AppSpacing.sm),
-                      child: CommentCard(comment: m),
-                    ),
-                    if (replies.isNotEmpty)
-                      Container(
-                        margin: const EdgeInsets.only(
-                          left: AppSpacing.md,
-                          bottom: AppSpacing.sm,
-                        ),
-                        padding: const EdgeInsets.only(left: AppSpacing.md),
-                        decoration: const BoxDecoration(
-                          border: Border(
-                            left: BorderSide(
-                              color: AppColors.accentSandSoft,
-                              width: 2,
-                            ),
-                          ),
-                        ),
-                        child: Column(
-                          children: replies
-                              .map(
-                                (r) => Padding(
-                                  padding: const EdgeInsets.only(
-                                    bottom: AppSpacing.sm,
-                                  ),
-                                  child: CommentCard(comment: r),
-                                ),
-                              )
-                              .toList(),
-                        ),
-                      ),
-                  ];
-                }),
+                CommentThreadList(comments: comments),
             ],
           );
         },
@@ -778,6 +736,121 @@ class _FontStepButton extends StatelessWidget {
           ),
         ),
       ),
+    );
+  }
+}
+
+/// Mengembalikan ID komentar induk yang valid (> 0), atau null untuk komentar utama.
+int? commentParentId(Json comment) {
+  final raw = comment['parent_id'];
+  if (raw == null) return null;
+  final parsed = raw is int ? raw : int.tryParse(raw.toString().trim());
+  if (parsed == null || parsed <= 0) return null;
+  return parsed;
+}
+
+/// Daftar komentar berulir (threaded) yang mengelompokkan balasan menjorok di bawah induknya.
+class CommentThreadList extends StatelessWidget {
+  final List<Json> comments;
+  final VoidCallback? Function(Json comment)? onLike;
+  final VoidCallback? Function(Json comment, bool isReply)? onReply;
+  final Widget? Function(Json comment)? trailingBuilder;
+
+  const CommentThreadList({
+    super.key,
+    required this.comments,
+    this.onLike,
+    this.onReply,
+    this.trailingBuilder,
+  });
+
+  int? _resolveRootId(Json comment, Map<int, Json> byId) {
+    var pid = commentParentId(comment);
+    if (pid == null) return null;
+    final seen = <int>{number(comment['id'])};
+    while (pid != null && byId.containsKey(pid) && !seen.contains(pid)) {
+      seen.add(pid);
+      final grandParent = commentParentId(byId[pid]!);
+      if (grandParent == null) return pid;
+      pid = grandParent;
+    }
+    return pid != null && byId.containsKey(pid) ? pid : null;
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final byId = <int, Json>{
+      for (final c in comments)
+        if (number(c['id']) > 0) number(c['id']): c,
+    };
+    final rootComments = <Json>[];
+    final repliesByParent = <int, List<Json>>{};
+
+    for (final c in comments) {
+      final rootId = _resolveRootId(c, byId);
+      if (rootId == null) {
+        rootComments.add(c);
+      } else {
+        repliesByParent.putIfAbsent(rootId, () => <Json>[]).add(c);
+      }
+    }
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        for (final m in rootComments) ...[
+          Padding(
+            padding: const EdgeInsets.only(bottom: AppSpacing.sm),
+            child: CommentCard(
+              comment: m,
+              onLike: onLike?.call(m),
+              onReply: onReply?.call(m, false),
+              trailing: trailingBuilder?.call(m),
+            ),
+          ),
+          if (repliesByParent[number(m['id'])] case final rawReplies?
+              when rawReplies.isNotEmpty)
+            Builder(
+              builder: (_) {
+                final replies = List<Json>.from(rawReplies)
+                  ..sort((a, b) => number(a['id']).compareTo(number(b['id'])));
+                return Container(
+                  margin: const EdgeInsets.only(
+                    left: AppSpacing.md,
+                    bottom: AppSpacing.sm,
+                  ),
+                  padding: const EdgeInsets.only(left: AppSpacing.md),
+                  decoration: const BoxDecoration(
+                    border: Border(
+                      left: BorderSide(
+                        color: AppColors.accentSandSoft,
+                        width: 2,
+                      ),
+                    ),
+                  ),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: replies
+                        .map(
+                          (r) => Padding(
+                            padding: const EdgeInsets.only(
+                              bottom: AppSpacing.sm,
+                            ),
+                            child: CommentCard(
+                              comment: r,
+                              onLike: onLike?.call(r),
+                              onReply: onReply?.call(r, true),
+                              trailing: trailingBuilder?.call(r),
+                            ),
+                          ),
+                        )
+                        .toList(),
+                  ),
+                );
+              },
+            ),
+        ],
+      ],
     );
   }
 }

@@ -3,6 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 
 import 'package:newshub/auth.dart';
 import 'package:newshub/main.dart';
+import 'package:newshub/reader.dart';
 import 'package:newshub/ui.dart';
 
 void main() {
@@ -130,5 +131,71 @@ void main() {
 
     await verifyForSize(const Size(390, 844));
     await verifyForSize(const Size(1280, 800));
+  });
+
+  testWidgets('CommentThreadList parses parent_id variants and indents replies', (
+    WidgetTester tester,
+  ) async {
+    expect(commentParentId({'parent_id': null}), isNull);
+    expect(commentParentId({'parent_id': ''}), isNull);
+    expect(commentParentId({'parent_id': '0'}), isNull);
+    expect(commentParentId({'parent_id': 0}), isNull);
+    expect(commentParentId({'parent_id': '10'}), 10);
+    expect(commentParentId({'parent_id': 10}), 10);
+
+    final sampleComments = <Map<String, dynamic>>[
+      {
+        'id': 12,
+        'user_id': 2,
+        'article_id': 1,
+        'parent_id': '10',
+        'name': 'Mahasiswa Satu',
+        'comment': '@Pembaca Demo: Setuju sekali',
+        'created_at': '2026-12-21 10:05:00',
+      },
+      {
+        'id': 11,
+        'user_id': 3,
+        'article_id': 1,
+        'parent_id': 0,
+        'name': 'Komentar Kosong String',
+        'comment': 'Komentar utama dengan parent_id 0',
+        'created_at': '2026-12-21 10:02:00',
+      },
+      {
+        'id': 10,
+        'user_id': 2,
+        'article_id': 1,
+        'parent_id': '',
+        'name': 'Pembaca Demo',
+        'comment': 'Komentar utama pertama',
+        'created_at': '2026-12-21 10:00:00',
+      },
+    ];
+
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: newsTheme,
+        home: Scaffold(
+          body: SingleChildScrollView(
+            padding: const EdgeInsets.all(16),
+            child: CommentThreadList(comments: sampleComments),
+          ),
+        ),
+      ),
+    );
+
+    expect(find.text('Komentar utama pertama'), findsOneWidget);
+    expect(find.text('Komentar utama dengan parent_id 0'), findsOneWidget);
+    expect(find.textContaining('Setuju sekali'), findsOneWidget);
+
+    final parentX = tester.getTopLeft(find.text('Komentar utama pertama')).dx;
+    final replyX = tester.getTopLeft(find.textContaining('Setuju sekali')).dx;
+    final parentY = tester.getTopLeft(find.text('Komentar utama pertama')).dy;
+    final replyY = tester.getTopLeft(find.textContaining('Setuju sekali')).dy;
+
+    expect(replyX, greaterThan(parentX));
+    expect(replyY, greaterThan(parentY));
+    expect(tester.takeException(), isNull);
   });
 }
