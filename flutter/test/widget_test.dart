@@ -5,6 +5,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:newshub/auth.dart';
 import 'package:newshub/main.dart';
 import 'package:newshub/reader.dart';
+import 'package:newshub/slideshow.dart';
 import 'package:newshub/ui.dart';
 
 void main() {
@@ -329,4 +330,79 @@ void main() {
       findsOneWidget,
     );
   });
+
+  testWidgets(
+    'NewsSlideshow renders 3 slides, auto-advances every 7s, and supports tap',
+    (WidgetTester tester) async {
+      Future<void> verifyBanner(Size size) async {
+        tester.view.physicalSize = size;
+        tester.view.devicePixelRatio = 1.0;
+        addTearDown(tester.view.reset);
+
+        HomeBannerSlide? tappedSlide;
+
+        await tester.pumpWidget(
+          KeyedSubtree(
+            key: ValueKey(size),
+            child: MaterialApp(
+              theme: newsTheme,
+              home: Scaffold(
+                body: ListView(
+                  padding: const EdgeInsets.all(16),
+                  children: [
+                    NewsSlideshow(
+                      onSlideTap: (slide) => tappedSlide = slide,
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        );
+
+        expect(
+          find.text(defaultHomeBannerSlides[0].title),
+          findsOneWidget,
+        );
+        expect(
+          find.text(defaultHomeBannerSlides[0].category),
+          findsOneWidget,
+        );
+
+        // Ensure slideshow does not rush after 4 seconds.
+        await tester.pump(const Duration(seconds: 4));
+        await tester.pumpAndSettle();
+        expect(
+          find.text(defaultHomeBannerSlides[0].title),
+          findsOneWidget,
+        );
+
+        // Verify auto-advance after 7 seconds total + smooth animation.
+        await tester.pump(const Duration(seconds: 3));
+        await tester.pumpAndSettle();
+        expect(
+          find.text(defaultHomeBannerSlides[1].title),
+          findsOneWidget,
+        );
+        expect(
+          find.text(defaultHomeBannerSlides[1].category),
+          findsOneWidget,
+        );
+
+        await tester.pump(const Duration(seconds: 7));
+        await tester.pumpAndSettle();
+        expect(
+          find.text(defaultHomeBannerSlides[2].title),
+          findsOneWidget,
+        );
+
+        await tester.tap(find.text(defaultHomeBannerSlides[2].title));
+        expect(tappedSlide?.title, defaultHomeBannerSlides[2].title);
+        expect(tester.takeException(), isNull);
+      }
+
+      await verifyBanner(const Size(390, 844));
+      await verifyBanner(const Size(1280, 800));
+    },
+  );
 }
