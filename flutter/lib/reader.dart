@@ -1,4 +1,7 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:url_launcher/url_launcher.dart';
 import 'api.dart';
 import 'ui.dart';
 
@@ -307,7 +310,16 @@ class _BasicDetailState extends State<BasicDetail> {
           return ArticleDetailShell(
             article: a,
             extraSections: [
-              const SizedBox(height: AppSpacing.lg),
+              const SizedBox(height: AppSpacing.sm),
+              Wrap(
+                spacing: AppSpacing.sm,
+                runSpacing: AppSpacing.sm,
+                children: [
+                  CopyArticlePillButton(article: a),
+                  ShareArticlePillButton(article: a),
+                ],
+              ),
+              const SizedBox(height: AppSpacing.xl),
               Text(
                 'Diskusi (${comments.length})',
                 style: AppText.headlineMd,
@@ -851,6 +863,400 @@ class CommentThreadList extends StatelessWidget {
             ),
         ],
       ],
+    );
+  }
+}
+
+/// Tombol aksi berbentuk pill dengan gaya Soft Sand untuk halaman detail artikel.
+class DetailPillButton extends StatelessWidget {
+  final bool active;
+  final IconData icon;
+  final String label;
+  final VoidCallback? onTap;
+
+  const DetailPillButton({
+    super.key,
+    required this.active,
+    required this.icon,
+    required this.label,
+    required this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      decoration: BoxDecoration(
+        color: active ? AppColors.brandInk : AppColors.surfaceCard,
+        borderRadius: BorderRadius.circular(999),
+        boxShadow: softCardShadow,
+      ),
+      child: Material(
+        color: Colors.transparent,
+        borderRadius: BorderRadius.circular(999),
+        child: InkWell(
+          borderRadius: BorderRadius.circular(999),
+          onTap: onTap,
+          child: Container(
+            constraints: const BoxConstraints(minHeight: 44),
+            padding: const EdgeInsets.symmetric(
+              horizontal: AppSpacing.md + 2,
+              vertical: AppSpacing.sm,
+            ),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Icon(
+                  icon,
+                  size: 18,
+                  color: active ? Colors.white : AppColors.textSecondary,
+                ),
+                const SizedBox(width: AppSpacing.xs + 2),
+                Text(
+                  label,
+                  style: AppText.labelLg.copyWith(
+                    color: active ? Colors.white : AppColors.textPrimary,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Tombol bersama untuk menyalin isi teks berita ke clipboard.
+class CopyArticlePillButton extends StatelessWidget {
+  final Json article;
+
+  const CopyArticlePillButton({super.key, required this.article});
+
+  @override
+  Widget build(BuildContext context) {
+    return DetailPillButton(
+      active: false,
+      icon: Icons.copy_rounded,
+      label: 'Salin',
+      onTap: () async {
+        await Clipboard.setData(
+          ClipboardData(text: '${article['title']}\n\n${article['content']}'),
+        );
+        if (context.mounted) {
+          notice(
+            context,
+            'Berita berhasil disalin.',
+            isSuccess: true,
+          );
+        }
+      },
+    );
+  }
+}
+
+/// Tombol bersama untuk membuka modal bottom sheet Bagikan (Share).
+class ShareArticlePillButton extends StatelessWidget {
+  final Json article;
+
+  const ShareArticlePillButton({super.key, required this.article});
+
+  @override
+  Widget build(BuildContext context) {
+    return DetailPillButton(
+      active: false,
+      icon: Icons.share_outlined,
+      label: 'Bagikan',
+      onTap: () => showArticleShareSheet(context, article),
+    );
+  }
+}
+
+/// Membentuk URL artikel dinamis (origin Web saat ini atau fallback dari Api.base).
+String buildArticleShareUrl(int articleId) {
+  if (kIsWeb &&
+      (Uri.base.scheme == 'http' || Uri.base.scheme == 'https') &&
+      Uri.base.host.isNotEmpty) {
+    return '${Uri.base.origin}/#/article/$articleId';
+  }
+  final apiUri = Uri.tryParse(Api.base);
+  if (apiUri != null &&
+      (apiUri.scheme == 'http' || apiUri.scheme == 'https') &&
+      apiUri.authority.isNotEmpty) {
+    return '${apiUri.scheme}://${apiUri.authority}/#/article/$articleId';
+  }
+  return 'http://localhost/#/article/$articleId';
+}
+
+/// Mengambil ringkasan singkat isi artikel untuk pesan bagikan.
+String buildArticleExcerpt(String content, {int maxLength = 140}) {
+  final normalized = content.replaceAll(RegExp(r'\s+'), ' ').trim();
+  if (normalized.length <= maxLength) return normalized;
+  return '${normalized.substring(0, maxLength).trimRight()}...';
+}
+
+/// Menampilkan modal bottom sheet Bagikan bernuansa Soft Sand (WhatsApp, Facebook, Salin Link).
+Future<void> showArticleShareSheet(
+  BuildContext context,
+  Json article, {
+  Future<bool> Function(Uri uri)? launcher,
+}) {
+  final articleId = number(article['id']);
+  final title = str(article['title']).trim();
+  final excerpt = buildArticleExcerpt(str(article['content']));
+  final articleUrl = buildArticleShareUrl(articleId);
+  final whatsappText = excerpt.isEmpty
+      ? '$title\n\nBaca selengkapnya: $articleUrl'
+      : '$title\n\n$excerpt\n\nBaca selengkapnya: $articleUrl';
+  final whatsappUri = Uri.https('wa.me', '/', {'text': whatsappText});
+  final facebookUri = Uri.https('www.facebook.com', '/sharer/sharer.php', {
+    'u': articleUrl,
+  });
+
+  Future<bool> openExternal(Uri uri) async {
+    try {
+      if (launcher != null) return await launcher(uri);
+      return await launchUrl(uri, mode: LaunchMode.externalApplication);
+    } catch (_) {
+      return false;
+    }
+  }
+
+  return showModalBottomSheet<void>(
+    context: context,
+    backgroundColor: AppColors.bgPrimary,
+    isScrollControlled: true,
+    shape: const RoundedRectangleBorder(
+      borderRadius: BorderRadius.vertical(top: Radius.circular(AppRadii.sheet)),
+    ),
+    builder: (sheetContext) {
+      final horizontal = ResponsiveContainer.horizontalMargin(sheetContext);
+
+      Future<void> handleExternalShare({
+        required Uri uri,
+        required String fallbackText,
+        required String fallbackMessage,
+      }) async {
+        final launched = await openExternal(uri);
+        if (launched) {
+          if (sheetContext.mounted) Navigator.pop(sheetContext);
+          return;
+        }
+        await Clipboard.setData(ClipboardData(text: fallbackText));
+        if (sheetContext.mounted) Navigator.pop(sheetContext);
+        if (context.mounted) {
+          notice(context, fallbackMessage);
+        }
+      }
+
+      return SafeArea(
+        top: false,
+        child: Padding(
+          padding: EdgeInsets.fromLTRB(
+            horizontal,
+            AppSpacing.md,
+            horizontal,
+            AppSpacing.xl,
+          ),
+          child: Center(
+            heightFactor: 1,
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 560),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Center(
+                    child: Container(
+                      width: 40,
+                      height: 4,
+                      decoration: BoxDecoration(
+                        color: AppColors.accentSand.withValues(alpha: 0.45),
+                        borderRadius: BorderRadius.circular(999),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: AppSpacing.lg),
+                  Row(
+                    children: [
+                      const Expanded(
+                        child: Text('Bagikan Berita', style: AppText.headlineMd),
+                      ),
+                      IconButton(
+                        tooltip: 'Tutup',
+                        onPressed: () => Navigator.pop(sheetContext),
+                        icon: const Icon(
+                          Icons.close_rounded,
+                          color: AppColors.textSecondary,
+                        ),
+                      ),
+                    ],
+                  ),
+                  if (title.isNotEmpty) ...[
+                    Text(
+                      title,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: AppText.bodyMd.copyWith(
+                        color: AppColors.textSecondary,
+                      ),
+                    ),
+                    const SizedBox(height: AppSpacing.lg),
+                  ],
+                  _ShareOptionTile(
+                    icon: Icons.chat_rounded,
+                    iconBg: AppColors.statusSuccess.withValues(alpha: 0.12),
+                    iconColor: AppColors.statusSuccess,
+                    title: 'WhatsApp',
+                    subtitle: 'Bagikan judul, ringkasan & tautan berita',
+                    onTap: () => handleExternalShare(
+                      uri: whatsappUri,
+                      fallbackText: whatsappText,
+                      fallbackMessage:
+                          'WhatsApp tidak dapat dibuka. Pesan bagikan disalin ke clipboard.',
+                    ),
+                  ),
+                  const SizedBox(height: AppSpacing.sm),
+                  _ShareOptionTile(
+                    icon: Icons.public_rounded,
+                    iconBg: AppColors.brandInk.withValues(alpha: 0.08),
+                    iconColor: AppColors.brandInk,
+                    title: 'Facebook',
+                    subtitle: 'Bagikan tautan artikel ke Facebook',
+                    onTap: () => handleExternalShare(
+                      uri: facebookUri,
+                      fallbackText: articleUrl,
+                      fallbackMessage:
+                          'Facebook tidak dapat dibuka. Tautan berita disalin ke clipboard.',
+                    ),
+                  ),
+                  const SizedBox(height: AppSpacing.sm),
+                  _ShareOptionTile(
+                    icon: Icons.link_rounded,
+                    iconBg: AppColors.accentSandSoft,
+                    iconColor: AppColors.onAccentSandSoft,
+                    title: 'Salin Link',
+                    subtitle: articleUrl,
+                    onTap: () async {
+                      await Clipboard.setData(ClipboardData(text: articleUrl));
+                      if (sheetContext.mounted) Navigator.pop(sheetContext);
+                      if (context.mounted) {
+                        notice(
+                          context,
+                          'Tautan berita berhasil disalin',
+                          isSuccess: true,
+                        );
+                      }
+                    },
+                  ),
+                  const SizedBox(height: AppSpacing.lg),
+                  Container(
+                    padding: const EdgeInsets.all(AppSpacing.md),
+                    decoration: BoxDecoration(
+                      color: AppColors.surfaceMuted,
+                      borderRadius: BorderRadius.circular(AppRadii.md),
+                    ),
+                    child: Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        const Padding(
+                          padding: EdgeInsets.only(top: 1),
+                          child: Icon(
+                            Icons.info_outline_rounded,
+                            size: 16,
+                            color: AppColors.textSecondary,
+                          ),
+                        ),
+                        const SizedBox(width: AppSpacing.sm),
+                        Expanded(
+                          child: Text(
+                            'Catatan: Saat ini aplikasi berjalan di lingkungan lokal (demo). Pratinjau tautan eksternal seperti Facebook akan optimal setelah aplikasi di-deploy ke domain publik.',
+                            style: AppText.labelSm.copyWith(height: 1.45),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      );
+    },
+  );
+}
+
+class _ShareOptionTile extends StatelessWidget {
+  final IconData icon;
+  final Color iconBg;
+  final Color iconColor;
+  final String title;
+  final String subtitle;
+  final VoidCallback onTap;
+
+  const _ShareOptionTile({
+    required this.icon,
+    required this.iconBg,
+    required this.iconColor,
+    required this.title,
+    required this.subtitle,
+    required this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      decoration: BoxDecoration(
+        color: AppColors.surfaceCard,
+        borderRadius: BorderRadius.circular(AppRadii.lg),
+        boxShadow: softCardShadow,
+      ),
+      child: Material(
+        color: Colors.transparent,
+        borderRadius: BorderRadius.circular(AppRadii.lg),
+        child: InkWell(
+          borderRadius: BorderRadius.circular(AppRadii.lg),
+          onTap: onTap,
+          child: Padding(
+            padding: const EdgeInsets.all(AppSpacing.md + 2),
+            child: Row(
+              children: [
+                Container(
+                  width: 42,
+                  height: 42,
+                  decoration: BoxDecoration(
+                    color: iconBg,
+                    shape: BoxShape.circle,
+                  ),
+                  child: Icon(icon, size: 20, color: iconColor),
+                ),
+                const SizedBox(width: AppSpacing.md),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(title, style: AppText.labelLg),
+                      const SizedBox(height: 2),
+                      Text(
+                        subtitle,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: AppText.labelSm,
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(width: AppSpacing.sm),
+                const Icon(
+                  Icons.chevron_right_rounded,
+                  size: 20,
+                  color: AppColors.textSecondary,
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
     );
   }
 }

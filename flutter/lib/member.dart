@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'api.dart';
 import 'auth.dart';
 import 'reader.dart';
@@ -226,12 +225,12 @@ class _InteractiveDetailState extends State<InteractiveDetail> {
             article: a,
             extraSections: [
               const SizedBox(height: AppSpacing.sm),
-              // Pill Action Bar: Like, Dislike, Simpan
+              // Pill Action Bar: Like, Dislike, Simpan, Salin, Bagikan
               Wrap(
                 spacing: AppSpacing.sm,
                 runSpacing: AppSpacing.sm,
                 children: [
-                  _DetailPillButton(
+                  DetailPillButton(
                     active: reaction == 'like',
                     icon: reaction == 'like'
                         ? Icons.thumb_up
@@ -249,7 +248,7 @@ class _InteractiveDetailState extends State<InteractiveDetail> {
                             },
                           ),
                   ),
-                  _DetailPillButton(
+                  DetailPillButton(
                     active: reaction == 'dislike',
                     icon: reaction == 'dislike'
                         ? Icons.thumb_down
@@ -267,7 +266,7 @@ class _InteractiveDetailState extends State<InteractiveDetail> {
                             },
                           ),
                   ),
-                  _DetailPillButton(
+                  DetailPillButton(
                     active: saved,
                     icon: saved ? Icons.bookmark : Icons.bookmark_border,
                     label: saved ? 'Tersimpan' : 'Simpan',
@@ -281,23 +280,8 @@ class _InteractiveDetailState extends State<InteractiveDetail> {
                                 : 'Berita disimpan ke Reading List.',
                           ),
                   ),
-                  _DetailPillButton(
-                    active: false,
-                    icon: Icons.copy_rounded,
-                    label: 'Salin',
-                    onTap: () async {
-                      await Clipboard.setData(
-                        ClipboardData(text: '${a['title']}\n\n${a['content']}'),
-                      );
-                      if (context.mounted) {
-                        notice(
-                          context,
-                          'Berita berhasil disalin.',
-                          isSuccess: true,
-                        );
-                      }
-                    },
-                  ),
+                  CopyArticlePillButton(article: a),
+                  ShareArticlePillButton(article: a),
                 ],
               ),
               const SizedBox(height: AppSpacing.xl),
@@ -420,63 +404,6 @@ class _InteractiveDetailState extends State<InteractiveDetail> {
             ],
           );
         },
-      ),
-    );
-  }
-}
-
-class _DetailPillButton extends StatelessWidget {
-  final bool active;
-  final IconData icon;
-  final String label;
-  final VoidCallback? onTap;
-
-  const _DetailPillButton({
-    required this.active,
-    required this.icon,
-    required this.label,
-    required this.onTap,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      decoration: BoxDecoration(
-        color: active ? AppColors.brandInk : AppColors.surfaceCard,
-        borderRadius: BorderRadius.circular(999),
-        boxShadow: softCardShadow,
-      ),
-      child: Material(
-        color: Colors.transparent,
-        borderRadius: BorderRadius.circular(999),
-        child: InkWell(
-          borderRadius: BorderRadius.circular(999),
-          onTap: onTap,
-          child: Container(
-            constraints: const BoxConstraints(minHeight: 44),
-            padding: const EdgeInsets.symmetric(
-              horizontal: AppSpacing.md + 2,
-              vertical: AppSpacing.sm,
-            ),
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Icon(
-                  icon,
-                  size: 18,
-                  color: active ? Colors.white : AppColors.textSecondary,
-                ),
-                const SizedBox(width: AppSpacing.xs + 2),
-                Text(
-                  label,
-                  style: AppText.labelLg.copyWith(
-                    color: active ? Colors.white : AppColors.textPrimary,
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ),
       ),
     );
   }

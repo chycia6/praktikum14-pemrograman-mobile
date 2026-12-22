@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:newshub/auth.dart';
@@ -197,5 +198,135 @@ void main() {
     expect(replyX, greaterThan(parentX));
     expect(replyY, greaterThan(parentY));
     expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('Share button opens Soft Sand bottom sheet with options and demo notice', (
+    WidgetTester tester,
+  ) async {
+    String? copiedText;
+    tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+      SystemChannels.platform,
+      (MethodCall call) async {
+        if (call.method == 'Clipboard.setData') {
+          copiedText = (call.arguments as Map)['text'] as String?;
+        }
+        return null;
+      },
+    );
+    addTearDown(
+      () => tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+        SystemChannels.platform,
+        null,
+      ),
+    );
+
+    final sampleArticle = <String, dynamic>{
+      'id': 7,
+      'title': 'Literasi Digital untuk Mahasiswa',
+      'content':
+          'Kemampuan memilah informasi secara kritis sangat penting di era digital saat ini bagi mahasiswa dan pembaca umum.',
+      'category': 'Pendidikan',
+      'author': 'Redaksi NewsHub',
+      'created_at': '2026-12-22 08:00:00',
+    };
+
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: newsTheme,
+        home: Scaffold(
+          body: Padding(
+            padding: const EdgeInsets.all(16),
+            child: Wrap(
+              spacing: 8,
+              children: [
+                CopyArticlePillButton(article: sampleArticle),
+                ShareArticlePillButton(article: sampleArticle),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+
+    expect(find.text('Salin'), findsOneWidget);
+    expect(find.text('Bagikan'), findsOneWidget);
+
+    await tester.tap(find.text('Bagikan'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Bagikan Berita'), findsOneWidget);
+    expect(find.text('WhatsApp'), findsOneWidget);
+    expect(find.text('Facebook'), findsOneWidget);
+    expect(find.text('Salin Link'), findsOneWidget);
+    expect(
+      find.textContaining('lingkungan lokal (demo)'),
+      findsOneWidget,
+    );
+
+    await tester.tap(find.text('Salin Link'));
+    await tester.pumpAndSettle();
+
+    expect(copiedText, contains('/#/article/7'));
+    expect(find.text('Tautan berita berhasil disalin'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('Share sheet falls back to clipboard when WhatsApp cannot open', (
+    WidgetTester tester,
+  ) async {
+    String? copiedText;
+    tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+      SystemChannels.platform,
+      (MethodCall call) async {
+        if (call.method == 'Clipboard.setData') {
+          copiedText = (call.arguments as Map)['text'] as String?;
+        }
+        return null;
+      },
+    );
+    addTearDown(
+      () => tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+        SystemChannels.platform,
+        null,
+      ),
+    );
+
+    final sampleArticle = <String, dynamic>{
+      'id': 9,
+      'title': 'Olahraga Ringan di Pagi Hari',
+      'content': 'Berjalan kaki selama 20 menit membantu menjaga kebugaran tubuh.',
+    };
+
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: newsTheme,
+        home: Scaffold(
+          body: Builder(
+            builder: (context) => Center(
+              child: FilledButton(
+                onPressed: () => showArticleShareSheet(
+                  context,
+                  sampleArticle,
+                  launcher: (_) async => false,
+                ),
+                child: const Text('Buka Share'),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+
+    await tester.tap(find.text('Buka Share'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('WhatsApp'));
+    await tester.pumpAndSettle();
+
+    expect(copiedText, contains('Olahraga Ringan di Pagi Hari'));
+    expect(copiedText, contains('/#/article/9'));
+    expect(
+      find.text('WhatsApp tidak dapat dibuka. Pesan bagikan disalin ke clipboard.'),
+      findsOneWidget,
+    );
   });
 }
