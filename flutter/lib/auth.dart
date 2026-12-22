@@ -57,9 +57,11 @@ class _AuthPageState extends State<AuthPage> {
   final name = TextEditingController();
   final email = TextEditingController();
   final pass = TextEditingController();
+  final repass = TextEditingController();
   late bool register;
   bool busy = false;
   bool hidden = true;
+  bool hiddenRepass = true;
 
   @override
   void initState() {
@@ -72,6 +74,7 @@ class _AuthPageState extends State<AuthPage> {
     name.dispose();
     email.dispose();
     pass.dispose();
+    repass.dispose();
     super.dispose();
   }
 
@@ -85,6 +88,7 @@ class _AuthPageState extends State<AuthPage> {
         setState(() {
           register = false;
           pass.clear();
+          repass.clear();
         });
         notice(
           context,
@@ -278,10 +282,7 @@ class _AuthPageState extends State<AuthPage> {
                       child: TextFormField(
                         controller: pass,
                         obscureText: hidden,
-                        textInputAction: TextInputAction.done,
-                        onFieldSubmitted: (_) {
-                          if (!busy) submit();
-                        },
+                        textInputAction: TextInputAction.next,
                         style: AppText.bodyMd,
                         decoration: _softFieldDecoration(
                           hint: register
@@ -302,6 +303,49 @@ class _AuthPageState extends State<AuthPage> {
                         ),
                         validator: (s) =>
                             (s ?? '').length < 8 ? 'Minimal 8 karakter' : null,
+                      ),
+                    ),
+                    const SizedBox(height: AppSpacing.lg),
+                    const Text('Konfirmasi repassword', style: AppText.labelLg),
+                    const SizedBox(height: AppSpacing.xs),
+                    Container(
+                      decoration: BoxDecoration(
+                        borderRadius: BorderRadius.circular(AppRadii.lg),
+                        boxShadow: softCardShadow,
+                      ),
+                      child: TextFormField(
+                        controller: repass,
+                        obscureText: hiddenRepass,
+                        textInputAction: TextInputAction.done,
+                        onFieldSubmitted: (_) {
+                          if (!busy) submit();
+                        },
+                        style: AppText.bodyMd,
+                        decoration: _softFieldDecoration(
+                          hint: 'Ulangi password',
+                          suffixIcon: IconButton(
+                            tooltip: hiddenRepass
+                                ? 'Tampilkan konfirmasi repassword'
+                                : 'Sembunyikan konfirmasi repassword',
+                            onPressed: () =>
+                                setState(() => hiddenRepass = !hiddenRepass),
+                            icon: Icon(
+                              hiddenRepass
+                                  ? Icons.visibility_outlined
+                                  : Icons.visibility_off_outlined,
+                              color: AppColors.textSecondary,
+                            ),
+                          ),
+                        ),
+                        validator: (s) {
+                          if ((s ?? '').isEmpty) {
+                            return 'Ulangi password Anda';
+                          }
+                          if (s != pass.text) {
+                            return 'Konfirmasi repassword tidak cocok';
+                          }
+                          return null;
+                        },
                       ),
                     ),
                     const SizedBox(height: AppSpacing.xl),
@@ -335,6 +379,7 @@ class _AuthPageState extends State<AuthPage> {
                               ? null
                               : () => setState(() {
                                   register = !register;
+                                  repass.clear();
                                   form.currentState?.reset();
                                 }),
                           child: Text(
